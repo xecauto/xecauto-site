@@ -1,4 +1,829 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Xecauto</title></head>
-<body style="font-family:sans-serif;background:#111;color:#fff;text-align:center;padding:60px 20px">
-<h1>Xecauto</h1><p>Confiança que se comprova.</p>
-<p>Checklist de avarias para prestadores de guincho.</p></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xecauto — Painel da empresa</title>
+<meta name="description" content="Xecauto — Confiança que se comprova. Checklist de avarias para prestadores de guincho.">
+<link rel="icon" href="logo.png">
+<style>
+*{box-sizing:border-box}
+:root{--bg:#191d23;--card:#262c36;--card2:#1e242e;--text:#f4f6f9;--muted:#aeb7c2;
+--line:#4a525f;--red:#d71920;--red2:#a80e15;--ok:#4cc38a;--warn:#ffb224;--danger:#ff6369}
+html,body{margin:0;padding:0}
+body{min-height:100vh;color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+background:
+repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px),
+radial-gradient(120% 90% at 50% 0%,#3a414d 0%,#262b33 45%,#14171c 100%) fixed,#191d23}
+button{font:inherit;cursor:pointer}
+input,select{font:inherit;color:var(--text);background:linear-gradient(180deg,#14181e,#1b2028);
+border:1px solid #5a6472;border-radius:16px;padding:16px 18px;width:100%;outline:none;
+box-shadow:inset 0 2px 6px rgba(0,0,0,.55)}
+input::placeholder{color:#9aa5b3}
+input:focus,select:focus{border-color:#8b96a6}
+select{appearance:none}
+.bigbtn{display:block;width:100%;border:1px solid #ff5a5f;border-radius:16px;padding:17px;
+font-size:19px;font-weight:800;letter-spacing:.06em;color:#fff;
+background:linear-gradient(180deg,#f02a30,#d71920 55%,#b30d14);
+box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 18px rgba(0,0,0,.45)}
+.bigbtn:disabled{opacity:.55;cursor:default}
+.btn{display:inline-block;border:1px solid var(--line);border-radius:14px;padding:12px 18px;
+color:var(--text);font-weight:700;background:linear-gradient(180deg,#4a5361,#333b47 55%,#2a3039);
+box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px rgba(0,0,0,.35)}
+.btn:disabled{opacity:.55;cursor:default}
+.linkbtn{background:none;border:0;color:#d7dee8;padding:10px;font-size:16px}
+.linkbtn:hover{text-decoration:underline}
+.small{font-size:14px;color:var(--muted)}
+.alert{color:#ffb3b6;background:rgba(215,25,32,.14);border:1px solid rgba(255,99,105,.5);
+border-radius:14px;padding:12px 14px}
+.okmsg{color:#b9f0d2;background:rgba(76,195,138,.13);border:1px solid rgba(76,195,138,.5);
+border-radius:14px;padding:12px 14px}
+[hidden]{display:none!important}
+/* ---------- entrada ---------- */
+.entrada{min-height:100vh;display:flex;flex-direction:column;align-items:center;
+justify-content:center;padding:28px 20px 40px}
+.entrada .logo{width:min(460px,92vw);mix-blend-mode:screen;margin-bottom:26px}
+.entrada form,.entrada .box{width:min(420px,100%);display:flex;flex-direction:column;gap:14px}
+.entrada .centro{text-align:center}
+.entrada .dono{font-size:13px;color:var(--muted);margin-top:26px}
+/* ---------- painel ---------- */
+.topo{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;
+padding:10px 18px;background:linear-gradient(180deg,#303743,#222833);
+border-bottom:1px solid var(--line);box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.topo img{height:42px;width:auto;mix-blend-mode:screen}
+.topo .empresa{font-size:19px;font-weight:800;flex:1;min-width:0;overflow:hidden;
+text-overflow:ellipsis;white-space:nowrap}
+main{max-width:980px;margin:0 auto;padding:18px 16px 48px}
+.abas{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.aba{flex:1;min-width:130px;border:1px solid var(--line);border-radius:14px;padding:13px 8px;
+font-weight:800;color:var(--text);background:linear-gradient(180deg,#3c4452,#2a3039)}
+.aba.on{background:linear-gradient(180deg,#f02a30,#c11119);border-color:#ff5a5f;color:#fff}
+.card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
+border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 8px 18px rgba(0,0,0,.35)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+.chip{flex:1;min-width:76px;border:1px solid var(--line);border-radius:999px;padding:10px 6px;
+font-weight:700;color:var(--text);background:linear-gradient(180deg,#3c4452,#2a3039)}
+.chip.on{background:linear-gradient(180deg,#f02a30,#c11119);border-color:#ff5a5f;color:#fff}
+label{display:block;color:var(--muted);font-weight:700;margin:12px 0 6px}
+.item{display:block;width:100%;text-align:left;color:var(--text);
+background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
+border-radius:18px;padding:15px 16px;margin-bottom:10px;box-shadow:0 6px 14px rgba(0,0,0,.3)}
+.item .os{font-size:18px;font-weight:800}
+.tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:800;
+vertical-align:2px;margin-left:8px}
+.tag.ok{background:rgba(76,195,138,.18);color:var(--ok);border:1px solid var(--ok)}
+.tag.warn{background:rgba(255,178,36,.15);color:var(--warn);border:1px solid var(--warn)}
+.tag.red{background:rgba(215,25,32,.2);color:#ff8a8f;border:1px solid var(--danger)}
+.tag.cinza{background:rgba(174,183,194,.15);color:var(--muted);border:1px solid var(--line)}
+.row{display:flex;justify-content:space-between;gap:16px;padding:8px 0;
+border-bottom:1px solid rgba(255,255,255,.07)}
+.row span{color:var(--muted)}
+.row b{text-align:right;word-break:break-word}
+h1{font-size:24px;margin:6px 0 14px}
+h2{font-size:18px;margin:20px 0 10px}
+.fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fotos button{padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;
+background:#14181e;color:var(--muted)}
+.fotos img{display:block;width:100%;height:130px;object-fit:cover}
+.fotos span{display:block;padding:7px;font-size:13px}
+.linha-botoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.linha-botoes .bigbtn{flex:1;min-width:200px}
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.92);display:flex;
+flex-direction:column;align-items:center;justify-content:center;padding:18px}
+.overlay img{max-width:100%;max-height:82vh;border-radius:12px}
+@media(max-width:560px){.topo img{height:34px}.topo .empresa{font-size:16px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* Painel da empresa no site. Servidor: mesmo Apps Script do app.
+   O caminho /a/~/ evita o redirecionamento do Google quando o
+   aparelho tem varias contas logadas (igual ao link curto). */
+var EXEC = "https://script.google.com/a/~/macros/s/AKfycbxvfTi6jqqBGGqWIzwctMv-TeyPcYiZcdIep5AvZkD50vzOAPC0iXxPlrJqjaVMIemV-w/exec";
+var SESS_KEY = "xecautoPainelSite";
+var app = document.getElementById("app");
+
+var sessao = null;          /* {kind:"gestor",token,companyCode,baseCode,companyName} | {kind:"dono",ownerToken} */
+var modoDono = false;
+var aba = "checklists";
+var filtroData = "todas";
+var filtroPrestador = "";   /* "vaga|nome" */
+var listaOs = [], listaOsTotal = null, listaOsMais = false, listaOsErro = "", listaOsCarregando = false;
+var baseVeiculos = null, baseErro = "";
+var funcionarios = null, funcErro = "", funcCarregando = false;
+var detalhe = null, detalheErro = "", detalheCarregando = false, detalheVolta = "checklists";
+var contasDono = null, contasErro = "", contasCarregando = false, buscaDono = "";
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function fmtData(v){
+  var t = typeof v === "number" ? v : Date.parse(v||"");
+  if(!t) return "";
+  var d = new Date(t), p = function(n){return (n<10?"0":"")+n;};
+  return p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear()+" "+
+    p(d.getHours())+":"+p(d.getMinutes());
+}
+function fmtDia(v){
+  var t = typeof v === "number" ? v : Date.parse(v||"");
+  if(!t) return "";
+  var d = new Date(t), p = function(n){return (n<10?"0":"")+n;};
+  return p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear();
+}
+/* Erro sempre em portugues simples, nunca erro tecnico cru. */
+function erroSimples(e){
+  var m = String((e && e.message) || e || "").replace(/\[motivo:[^\]]+\]\s*/gi,"").trim();
+  var baixo = m.toLowerCase();
+  if(baixo.indexOf("login_invalido")>=0 || baixo.indexOf("incorreto")>=0 ||
+     baixo.indexOf("incorreta")>=0)
+    return "E-mail/CNPJ ou senha incorretos. Confira e tente de novo.";
+  if(baixo.indexOf("sessao_expirada")>=0 || baixo.indexOf("sessão venceu")>=0 ||
+     baixo.indexOf("token")>=0)
+    return "Sua sessão venceu. Entre de novo.";
+  if(baixo.indexOf("muitas")>=0 || baixo.indexOf("limite")>=0 ||
+     baixo.indexOf("aguarde")>=0 || baixo.indexOf("espere")>=0)
+    return "Muitas tentativas. Espere um pouco e tente de novo.";
+  if(baixo.indexOf("demorou")>=0)
+    return "O servidor demorou para responder. Tente de novo.";
+  if(baixo.indexOf("failed")>=0 || baixo.indexOf("network")>=0 ||
+     baixo.indexOf("fetch")>=0 || baixo.indexOf("load failed")>=0)
+    return "Sem ligação. Confira a internet e tente de novo.";
+  /* Mensagem do servidor ja em portugues simples passa; o resto nao. */
+  if(m && m.length<=140 && !/[{}<>\[\]]/.test(m) &&
+     !/\b(error|exception|undefined|null|http|script|function)\b/i.test(m))
+    return m;
+  return "Não consegui agora. Tente de novo em instantes.";
+}
+function sessaoVenceu(e){
+  var m = String((e && e.message) || "").toLowerCase();
+  return m.indexOf("sessao_expirada")>=0 || m.indexOf("sessão venceu")>=0 ||
+    m.indexOf("token de gestor inválido")>=0 ||
+    m.indexOf("token de gestor invalido")>=0;
+}
+async function pedir(action, payload, timeoutMs){
+  var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timer = ctl ? setTimeout(function(){ctl.abort();}, timeoutMs||60000) : null;
+  var resp;
+  try{
+    resp = await fetch(EXEC, {method:"POST",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
+      signal: ctl ? ctl.signal : undefined,
+      body: JSON.stringify(Object.assign({action:action}, payload||{}))});
+  }catch(e){
+    if(timer) clearTimeout(timer);
+    throw new Error(e && e.name==="AbortError"
+      ? "O servidor demorou para responder." : "Sem ligação com o servidor.");
+  }
+  if(timer) clearTimeout(timer);
+  var data = null;
+  try{ data = JSON.parse(await resp.text()); }catch(e){}
+  if(!data || typeof data !== "object")
+    throw new Error("O servidor respondeu num formato estranho.");
+  if(resp.status>=400 || data.ok===false)
+    throw new Error(data.error || data.message || "Não consegui agora.");
+  return data;
+}
+function authGestor(){
+  return {companyCode:sessao.companyCode, baseCode:sessao.baseCode||sessao.companyCode,
+    managerToken:sessao.token, authRole:"manager", authToken:sessao.token};
+}
+function salvarSessao(){
+  try{
+    if(sessao) sessionStorage.setItem(SESS_KEY, JSON.stringify(sessao));
+    else sessionStorage.removeItem(SESS_KEY);
+  }catch(e){}
+}
+function lerSessao(){
+  try{
+    var v = JSON.parse(sessionStorage.getItem(SESS_KEY)||"null");
+    if(v && ((v.kind==="gestor" && v.token && v.companyCode) ||
+             (v.kind==="dono" && v.ownerToken))) return v;
+  }catch(e){}
+  return null;
+}
+function sair(aviso){
+  if(sessao && sessao.kind==="dono")
+    pedir("ownerLogout",{ownerToken:sessao.ownerToken},15000).catch(function(){});
+  sessao = null; salvarSessao();
+  aba="checklists"; detalhe=null; listaOs=[]; baseVeiculos=null;
+  funcionarios=null; contasDono=null;
+  telaEntrada(aviso||"");
+}
+function tratarErro(e, onde){
+  if(sessaoVenceu(e)){ sair("Sua sessão venceu. Entre de novo."); return true; }
+  return false;
+}
+
+/* ================= entrada ================= */
+function telaEntrada(aviso){
+  app.innerHTML =
+  '<div class="entrada">' +
+    '<img class="logo" src="logo.png" alt="Xecauto — Confiança que se comprova.">' +
+    '<form id="formEntrar" autocomplete="on">' +
+      (aviso ? '<p class="alert">'+esc(aviso)+'</p>' : '') +
+      '<p class="alert" id="erroEntrar" hidden></p>' +
+      '<p class="okmsg" id="okEntrar" hidden></p>' +
+      '<input id="campoId" type="text" placeholder="E-mail ou CNPJ" ' +
+        'autocomplete="username" autocapitalize="none" '+(modoDono?"hidden":"")+'>' +
+      '<input id="campoSenha" type="password" ' +
+        'placeholder="'+(modoDono?"Senha do dono":"Senha")+'" ' +
+        'autocomplete="current-password">' +
+      '<button class="bigbtn" id="btnEntrar" type="submit">ENTRAR</button>' +
+      (modoDono ? '' :
+        '<div class="centro"><button type="button" class="linkbtn" ' +
+        'id="btnEsqueci">Esqueci a senha</button></div>') +
+    '</form>' +
+    '<div class="box" id="boxRecuperar" hidden>' +
+      '<p class="small">Digite o e-mail cadastrado. Enviamos um código para ele.</p>' +
+      '<input id="recEmail" type="email" placeholder="E-mail cadastrado" ' +
+        'autocomplete="email" autocapitalize="none">' +
+      '<button class="btn" id="btnEnviarCodigo" type="button">ENVIAR CÓDIGO</button>' +
+      '<p class="okmsg" id="recMsg" hidden></p>' +
+      '<div id="recTrocar" hidden style="display:flex;flex-direction:column;gap:14px">' +
+        '<input id="recCodigo" type="text" placeholder="Código recebido" ' +
+          'autocomplete="one-time-code" autocapitalize="characters">' +
+        '<input id="recNovaSenha" type="password" placeholder="Senha nova" ' +
+          'autocomplete="new-password">' +
+        '<button class="bigbtn" id="btnTrocarSenha" type="button">TROCAR SENHA</button>' +
+      '</div>' +
+      '<div class="centro"><button type="button" class="linkbtn" ' +
+        'id="btnVoltarEntrar">Voltar</button></div>' +
+    '</div>' +
+    '<button type="button" class="linkbtn dono" id="btnDono">' +
+      (modoDono ? "Voltar" : "Sou o dono") + '</button>' +
+  '</div>';
+
+  var erro = document.getElementById("erroEntrar");
+  var ok = document.getElementById("okEntrar");
+  function mostrarErro(m){ erro.textContent=m; erro.hidden=!m; }
+  function mostrarOk(m){ ok.textContent=m; ok.hidden=!m; }
+
+  document.getElementById("btnDono").onclick = function(){
+    modoDono = !modoDono; telaEntrada("");
+  };
+  var btnEsqueci = document.getElementById("btnEsqueci");
+  if(btnEsqueci) btnEsqueci.onclick = function(){
+    document.getElementById("formEntrar").hidden = true;
+    document.getElementById("boxRecuperar").hidden = false;
+    var id = document.getElementById("campoId").value.trim();
+    if(id.indexOf("@")>=0) document.getElementById("recEmail").value = id;
+    document.getElementById("recEmail").focus();
+  };
+  document.getElementById("btnVoltarEntrar").onclick = function(){ telaEntrada(""); };
+  document.getElementById("btnEnviarCodigo").onclick = async function(ev){
+    var email = document.getElementById("recEmail").value.trim().toLowerCase();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){
+      alert("Confira o e-mail."); return;
+    }
+    var btn = ev.currentTarget; btn.disabled = true; btn.textContent = "ENVIANDO...";
+    /* Resposta sempre igual: nao revela se o e-mail esta cadastrado. */
+    try{ await pedir("requestRecoveryCode",{email:email},30000); }catch(e){}
+    btn.disabled = false; btn.textContent = "ENVIAR CÓDIGO";
+    var msg = document.getElementById("recMsg");
+    msg.textContent = "Se este e-mail estiver cadastrado, enviamos um código " +
+      "para ele. Confira a caixa de entrada e o spam. Vale por 30 minutos.";
+    msg.hidden = false;
+    document.getElementById("recTrocar").hidden = false;
+    document.getElementById("recCodigo").focus();
+  };
+  document.getElementById("btnTrocarSenha").onclick = async function(ev){
+    var email = document.getElementById("recEmail").value.trim().toLowerCase();
+    var codigo = document.getElementById("recCodigo").value.trim();
+    var nova = document.getElementById("recNovaSenha").value;
+    if(!codigo){ alert("Digite o código recebido."); return; }
+    if(nova.length<6){ alert("Crie uma senha com pelo menos 6 caracteres."); return; }
+    var btn = ev.currentTarget; btn.disabled = true; btn.textContent = "TROCANDO...";
+    try{
+      var data = await pedir("loginAccount",
+        {email:email, password:codigo, webPanel:true}, 30000);
+      var code = data.companyCode || data.baseCode || "";
+      await pedir("setAccountPassword",
+        {companyCode:code, baseCode:data.baseCode||code,
+         managerToken:data.managerToken||"", authRole:"manager",
+         authToken:data.managerToken||"",
+         currentPassword:codigo, password:nova}, 30000);
+      telaEntrada("");
+      var ok2 = document.getElementById("okEntrar");
+      ok2.textContent = "Senha trocada. Entre com a senha nova.";
+      ok2.hidden = false;
+    }catch(e){
+      alert("Não consegui trocar: " + erroSimples(e));
+      btn.disabled = false; btn.textContent = "TROCAR SENHA";
+    }
+  };
+
+  document.getElementById("formEntrar").onsubmit = async function(ev){
+    ev.preventDefault();
+    var senha = document.getElementById("campoSenha").value;
+    var btn = document.getElementById("btnEntrar");
+    mostrarErro(""); mostrarOk("");
+    if(!senha){ mostrarErro(modoDono ? "Digite a senha do dono." : "Digite a senha."); return; }
+    btn.disabled = true; btn.textContent = "ENTRANDO...";
+    try{
+      if(modoDono){
+        var dono = await pedir("ownerLogin",
+          {password:senha, deviceLabel:"Painel no site"}, 30000);
+        if(!dono.ownerToken) throw new Error("Não consegui abrir a área do dono.");
+        sessao = {kind:"dono", ownerToken:dono.ownerToken};
+        salvarSessao(); telaDono();
+        return;
+      }
+      var id = document.getElementById("campoId").value.trim();
+      if(!id){ mostrarErro("Digite o e-mail ou o CNPJ."); return; }
+      var payload;
+      var digitos = id.replace(/\D/g,"");
+      if(id.indexOf("@")>=0){
+        payload = {email:id.toLowerCase(), password:senha, webPanel:true};
+      }else if(digitos.length>=11 && digitos.length===id.replace(/[\s.\/-]/g,"").length){
+        payload = {email:id, document:digitos, cnpj:digitos,
+          password:senha, webPanel:true};
+      }else{
+        payload = {baseCode:id.toUpperCase(), password:senha, webPanel:true};
+      }
+      var data = await pedir("loginAccount", payload, 30000);
+      var tipo = String(data.accountType ||
+        (data.account && data.account.accountType) || "").toLowerCase();
+      if(tipo==="prestador"){
+        mostrarErro("Esta conta é de prestador. O painel é da empresa.");
+        return;
+      }
+      if(!data.managerToken || !(data.companyCode||data.baseCode))
+        throw new Error("Não consegui abrir o painel desta conta.");
+      sessao = {kind:"gestor", token:data.managerToken,
+        companyCode:data.companyCode||data.baseCode,
+        baseCode:data.baseCode||data.companyCode,
+        companyName:data.companyName||data.companyCode||data.baseCode};
+      salvarSessao();
+      aba = "checklists"; detalhe = null;
+      telaPainel();
+      carregarFuncionarios();
+      carregarChecklists(false);
+    }catch(e){
+      mostrarErro(erroSimples(e));
+    }finally{
+      var b = document.getElementById("btnEntrar");
+      if(b){ b.disabled = false; b.textContent = "ENTRAR"; }
+    }
+  };
+  var foco = document.getElementById(modoDono ? "campoSenha" : "campoId");
+  if(foco) foco.focus();
+}
+
+/* ================= painel do gestor ================= */
+function topo(nome){
+  return '<div class="topo"><img src="logo.png" alt="Xecauto">' +
+    '<div class="empresa">'+esc(nome)+'</div>' +
+    '<button class="btn" id="btnSair" type="button">Sair</button></div>';
+}
+function ligarSair(){
+  document.getElementById("btnSair").onclick = function(){ sair(""); };
+}
+function telaPainel(){
+  var abas = [["checklists","Checklists"],["base","Veículos na base"],
+    ["funcionarios","Funcionários"]];
+  app.innerHTML = topo(sessao.companyName) + '<main>' +
+    '<div class="abas">' + abas.map(function(a){
+      return '<button type="button" class="aba'+(aba===a[0]?" on":"")+
+        '" data-aba="'+a[0]+'">'+a[1]+'</button>';
+    }).join("") + '</div>' +
+    '<div id="conteudo"></div></main>';
+  ligarSair();
+  app.querySelectorAll("[data-aba]").forEach(function(b){
+    b.onclick = function(){
+      aba = b.dataset.aba; detalhe = null; telaPainel();
+      if(aba==="checklists" && !listaOs.length && !listaOsCarregando)
+        carregarChecklists(false);
+      if(aba==="base" && baseVeiculos===null) carregarBase();
+      if(aba==="funcionarios" && funcionarios===null && !funcCarregando)
+        carregarFuncionarios();
+    };
+  });
+  desenharAba();
+}
+function situacao(item){
+  var st = String(item.status||"").toLowerCase();
+  var stage = String(item.stage||"").toLowerCase();
+  if(st==="finalizado" || stage==="fechado" || stage==="entrega")
+    return '<span class="tag ok">Entregue</span>';
+  if(String(item.destination||"").toLowerCase().indexOf("base")>=0 ||
+     st.indexOf("base")>=0 || st.indexOf("aguardando")>=0)
+    return '<span class="tag warn">Na base</span>';
+  if(st) return '<span class="tag cinza">'+
+    esc(st.replace(/_/g," ").replace(/^./,function(c){return c.toUpperCase();}))+'</span>';
+  return "";
+}
+function cartaoOs(item, i, origem){
+  var placa = item.plate || item.plateMasked || "";
+  var prest = item.employeeName || item.occupant || "";
+  var data = fmtData(item.finalizedAt || item.createdAt);
+  return '<button type="button" class="item" data-os="'+origem+":"+i+'">' +
+    '<span class="os">OS '+esc(item.os||"—")+'</span>' + situacao(item) + '<br>' +
+    esc([item.vehicle, placa].filter(Boolean).join(" • ") || "Veículo não informado") +
+    (prest ? '<br><span class="small">Prestador: '+esc(prest)+
+      (item.slot ? " • nº "+esc(item.slot) : "")+'</span>' : '') +
+    (item.responsibleEmployeeName ?
+      '<br><span class="small">Responsável: '+esc(item.responsibleEmployeeName)+'</span>' : '') +
+    '<br><span class="small">'+esc(data || "Data não registrada")+'</span>' +
+  '</button>';
+}
+function ligarCartoes(origem, itens){
+  app.querySelectorAll('[data-os^="'+origem+':"]').forEach(function(b){
+    b.onclick = function(){
+      var item = itens[Number(b.dataset.os.split(":")[1])];
+      if(item) abrirDetalhe(item, origem);
+    };
+  });
+}
+function desenharAba(){
+  var c = document.getElementById("conteudo");
+  if(!c) return;
+  if(detalhe){ desenharDetalhe(c); return; }
+  if(aba==="checklists") desenharChecklists(c);
+  else if(aba==="base") desenharBase(c);
+  else desenharFuncionarios(c);
+}
+function desenharChecklists(c){
+  var datas = [["hoje","Hoje"],["7","7 dias"],["30","30 dias"],["todas","Todas"]];
+  var prestadores = (funcionarios||[]).filter(function(f){
+    return f.active!==false && f.name;
+  });
+  c.innerHTML =
+    '<div class="card">' +
+      '<label style="margin-top:0">Data</label>' +
+      '<div class="chips">' + datas.map(function(d){
+        return '<button type="button" class="chip'+(filtroData===d[0]?" on":"")+
+          '" data-data="'+d[0]+'">'+d[1]+'</button>';
+      }).join("") + '</div>' +
+      '<label>Prestador</label>' +
+      '<select id="selPrestador">' +
+        '<option value="">Todos</option>' +
+        prestadores.map(function(f){
+          var chave = (f.slot||"")+"|"+f.name;
+          return '<option value="'+esc(chave)+'"'+
+            (filtroPrestador===chave?" selected":"")+'>'+
+            esc(f.name+(f.slot?" • nº "+f.slot:""))+'</option>';
+        }).join("") +
+      '</select>' +
+      '<div class="linha-botoes"><button type="button" class="btn" id="btnAtualizarOs">' +
+        (listaOsCarregando ? "Carregando..." : "Atualizar lista") + '</button></div>' +
+    '</div>' +
+    (listaOsErro ? '<p class="alert">'+esc(listaOsErro)+'</p>' : '') +
+    (listaOsTotal!=null && !listaOsErro ?
+      '<p class="small">Mostrando '+listaOs.length+' de '+listaOsTotal+
+      ' checklist(s).</p>' : '') +
+    (listaOs.length ? listaOs.map(function(item,i){
+        return cartaoOs(item,i,"checklists"); }).join("")
+      : '<div class="card"><p class="small">'+
+        (listaOsCarregando ? "Carregando checklists..."
+          : "Nenhum checklist com esse filtro.")+'</p></div>') +
+    (listaOsMais ? '<button type="button" class="btn" id="btnMaisOs" '+
+      (listaOsCarregando?"disabled":"")+'>Mostrar mais</button>' : '');
+  c.querySelectorAll("[data-data]").forEach(function(b){
+    b.onclick = function(){ filtroData = b.dataset.data; carregarChecklists(false); };
+  });
+  document.getElementById("selPrestador").onchange = function(ev){
+    filtroPrestador = ev.target.value; carregarChecklists(false);
+  };
+  document.getElementById("btnAtualizarOs").onclick = function(){
+    carregarChecklists(false); };
+  var mais = document.getElementById("btnMaisOs");
+  if(mais) mais.onclick = function(){ carregarChecklists(true); };
+  ligarCartoes("checklists", listaOs);
+}
+async function carregarChecklists(mais){
+  if(!sessao || sessao.kind!=="gestor" || listaOsCarregando) return;
+  listaOsCarregando = true; listaOsErro = "";
+  if(aba==="checklists" && !detalhe) desenharAba();
+  try{
+    var partes = filtroPrestador.split("|");
+    var data = await pedir("managerChecklists",
+      Object.assign(authGestor(), {
+        limit:50, offset: mais ? listaOs.length : 0,
+        query:"", search:"", date:"", dateRange:filtroData,
+        prestador: partes.slice(1).join("|") || "",
+        slot: partes[0] || ""}), 60000);
+    var itens = data.checklists || data.items || data.results || data.os || [];
+    if(!Array.isArray(itens)) itens = [];
+    listaOs = mais ? listaOs.concat(itens) : itens;
+    listaOsTotal = data.total!=null ? Number(data.total)
+      : data.totalCount!=null ? Number(data.totalCount) : null;
+    listaOsMais = data.hasMore===true ||
+      (listaOsTotal!=null && listaOs.length < listaOsTotal);
+  }catch(e){
+    if(tratarErro(e)) return;
+    listaOsErro = erroSimples(e);
+    if(!mais) listaOs = [];
+  }finally{
+    listaOsCarregando = false;
+    if(sessao && aba==="checklists" && !detalhe) desenharAba();
+  }
+}
+function desenharBase(c){
+  c.innerHTML =
+    '<div class="linha-botoes" style="margin:0 0 14px">' +
+    '<button type="button" class="btn" id="btnAtualizarBase">Atualizar</button></div>' +
+    (baseErro ? '<p class="alert">'+esc(baseErro)+'</p>' : '') +
+    (baseVeiculos===null ? '<div class="card"><p class="small">Carregando...</p></div>'
+      : baseVeiculos.length ? baseVeiculos.map(function(item,i){
+          return cartaoOs(item,i,"base"); }).join("")
+      : '<div class="card"><p class="small">Nenhum veículo na base agora.</p></div>');
+  document.getElementById("btnAtualizarBase").onclick = carregarBase;
+  if(baseVeiculos) ligarCartoes("base", baseVeiculos);
+}
+async function carregarBase(){
+  if(!sessao || sessao.kind!=="gestor") return;
+  baseErro = "";
+  if(baseVeiculos===null && aba==="base" && !detalhe) desenharAba();
+  try{
+    var data = await pedir("managerStatus", authGestor(), 60000);
+    baseVeiculos = Array.isArray(data.baseVehicles) ? data.baseVehicles : [];
+    if(data.company && data.company.companyName)
+      sessao.companyName = data.company.companyName;
+  }catch(e){
+    if(tratarErro(e)) return;
+    baseErro = erroSimples(e);
+    if(baseVeiculos===null) baseVeiculos = [];
+  }
+  if(sessao && aba==="base" && !detalhe) desenharAba();
+}
+function desatualizado(f){
+  if(f.outdated===true) return true;
+  var atual = Number(f.appVersionCode || f.versionCode || 0);
+  var ultima = Number(f.latestAppVersionCode || 0);
+  return !!(atual && ultima && atual < ultima);
+}
+function desenharFuncionarios(c){
+  var lista = funcionarios || [];
+  c.innerHTML =
+    '<div class="linha-botoes" style="margin:0 0 14px">' +
+    '<button type="button" class="btn" id="btnAtualizarFunc">' +
+    (funcCarregando ? "Carregando..." : "Atualizar") + '</button></div>' +
+    (funcErro ? '<p class="alert">'+esc(funcErro)+'</p>' : '') +
+    (funcionarios===null ? '<div class="card"><p class="small">Carregando...</p></div>'
+      : lista.length ? lista.map(function(f){
+          var versao = f.appVersion || f.version || "";
+          var sit = f.active===false ? "Desligado"
+            : String(f.inviteStatus||"")==="aguardando" ? "Aguardando entrar" : "Ativo";
+          return '<div class="card" style="margin-bottom:10px">' +
+            '<span class="os" style="font-size:18px;font-weight:800">'+
+              esc(f.name || "Sem nome")+'</span>' +
+            (desatualizado(f) ? '<span class="tag red">DESATUALIZADO</span>' : '') +
+            '<div class="row"><span>Vaga</span><b>'+esc(f.slot||"—")+'</b></div>' +
+            '<div class="row"><span>Situação</span><b>'+esc(sit)+'</b></div>' +
+            '<div class="row"><span>Versão do aplicativo</span><b>'+
+              esc(versao || "—")+'</b></div>' +
+          '</div>';
+        }).join("")
+      : '<div class="card"><p class="small">Nenhum funcionário cadastrado.</p></div>');
+  document.getElementById("btnAtualizarFunc").onclick = carregarFuncionarios;
+}
+async function carregarFuncionarios(){
+  if(!sessao || sessao.kind!=="gestor" || funcCarregando) return;
+  funcCarregando = true; funcErro = "";
+  try{
+    var data = await pedir("listEmployees", authGestor(), 60000);
+    funcionarios = Array.isArray(data.employees) ? data.employees : [];
+  }catch(e){
+    if(tratarErro(e)) return;
+    funcErro = erroSimples(e);
+    if(funcionarios===null) funcionarios = [];
+  }finally{
+    funcCarregando = false;
+    if(sessao && !detalhe && (aba==="funcionarios" || aba==="checklists"))
+      desenharAba();
+  }
+}
+
+/* ================= detalhe do checklist ================= */
+function abrirDetalhe(item, origem){
+  detalhe = {item:item, fotos:[], avisoFotos:""};
+  detalheVolta = origem || aba;
+  detalheErro = ""; detalheCarregando = true;
+  desenharAba();
+  window.scrollTo(0,0);
+  pedir("managerChecklistDetail",
+    Object.assign(authGestor(), {
+      serverChecklistId:item.serverChecklistId||"",
+      id:item.serverChecklistId||"",
+      clientChecklistId:item.clientChecklistId||""}), 90000)
+  .then(function(data){
+    var det = data.item || data.detail || {};
+    detalhe.item = Object.assign({}, item, det);
+    detalhe.fotos = Array.isArray(data.photos) ? data.photos : [];
+    detalhe.avisoFotos = data.packageWarning || "";
+  })
+  .catch(function(e){
+    if(tratarErro(e)) return;
+    detalheErro = erroSimples(e);
+  })
+  .finally(function(){
+    detalheCarregando = false;
+    if(sessao && detalhe) desenharAba();
+  });
+}
+function desenharDetalhe(c){
+  var item = detalhe.item;
+  var placa = item.plate || item.plateMasked || "";
+  var prest = item.employeeName || item.occupant || "";
+  var grupos = [["coleta","Fotos da coleta"],["entrega","Fotos da entrega"],
+    ["assinatura","Assinaturas"]];
+  var fotosHtml = "";
+  grupos.forEach(function(g){
+    var doGrupo = detalhe.fotos.filter(function(p){
+      return String(p.kind||"coleta")===g[0] && (p.dataUrl || p.base64 || p.data);
+    });
+    if(!doGrupo.length) return;
+    fotosHtml += "<h2>"+g[1]+"</h2><div class=\"fotos\">" +
+      doGrupo.map(function(p,i){
+        var src = p.dataUrl || p.data ||
+          ("data:"+(p.mimeType||"image/jpeg")+";base64,"+p.base64);
+        return '<button type="button" data-foto="'+esc(src)+'">' +
+          '<img src="'+esc(src)+'" alt="Foto" loading="lazy">' +
+          '<span>Foto '+(i+1)+' — tocar para ampliar</span></button>';
+      }).join("") + "</div>";
+  });
+  c.innerHTML =
+    '<button type="button" class="btn" id="btnVoltar">← Voltar</button>' +
+    '<div class="card" style="margin-top:14px">' +
+      '<h1>OS '+esc(item.os||"—")+'</h1>' +
+      (detalheCarregando ? '<p class="small">Carregando detalhe e fotos...</p>' : '') +
+      (detalheErro ? '<p class="alert">'+esc(detalheErro)+'</p>' : '') +
+      '<div class="row"><span>Veículo</span><b>'+esc(item.vehicle||"—")+'</b></div>' +
+      '<div class="row"><span>Placa</span><b>'+esc(placa||"—")+'</b></div>' +
+      '<div class="row"><span>Prestador</span><b>'+esc(prest||"—")+
+        (item.slot ? " • nº "+esc(item.slot) : "")+'</b></div>' +
+      (item.responsibleEmployeeName ?
+        '<div class="row"><span>Responsável</span><b>'+
+        esc(item.responsibleEmployeeName)+'</b></div>' : '') +
+      (item.receiverName ?
+        '<div class="row"><span>Quem recebeu</span><b>'+
+        esc(item.receiverName)+'</b></div>' : '') +
+      '<div class="row"><span>Situação</span><b>'+situacao(item)+'</b></div>' +
+      '<div class="row"><span>Data</span><b>'+
+        esc(fmtData(item.finalizedAt||item.createdAt)||"Data não registrada")+'</b></div>' +
+      (item.verificationCode ?
+        '<div class="row"><span>Código de conferência</span><b>'+
+        esc(item.verificationCode)+'</b></div>' : '') +
+      (detalhe.avisoFotos ? '<p class="alert">'+esc(detalhe.avisoFotos)+'</p>' : '') +
+      (!detalheCarregando && !fotosHtml && !detalheErro ?
+        '<p class="small">Sem fotos neste checklist.</p>' : '') +
+      fotosHtml +
+      '<div class="linha-botoes">' +
+        '<button type="button" class="bigbtn" id="btnPdf">BAIXAR PDF</button>' +
+      '</div>' +
+    '</div>';
+  document.getElementById("btnVoltar").onclick = function(){
+    detalhe = null; aba = detalheVolta; telaPainel();
+  };
+  c.querySelectorAll("[data-foto]").forEach(function(b){
+    b.onclick = function(){
+      var ov = document.createElement("div");
+      ov.className = "overlay";
+      ov.innerHTML = '<img src="'+esc(b.dataset.foto)+'" alt="Foto ampliada">' +
+        '<button type="button" class="btn" style="margin-top:14px">Fechar</button>';
+      ov.onclick = function(){ ov.remove(); };
+      document.body.appendChild(ov);
+    };
+  });
+  document.getElementById("btnPdf").onclick = async function(ev){
+    var btn = ev.currentTarget;
+    btn.disabled = true; btn.textContent = "BAIXANDO...";
+    try{
+      var data = await pedir("managerChecklistPdf",
+        Object.assign(authGestor(), {
+          serverChecklistId:item.serverChecklistId||"",
+          id:item.serverChecklistId||"",
+          clientChecklistId:item.clientChecklistId||""}), 90000);
+      var b64 = data.pdfBase64 || data.base64 ||
+        (data.pdf && data.pdf.base64) || "";
+      var nome = data.filename || ("checklist-os-"+(item.os||"")+".pdf");
+      if(b64){
+        var bin = atob(b64), bytes = new Uint8Array(bin.length);
+        for(var i=0;i<bin.length;i++) bytes[i] = bin.charCodeAt(i);
+        var url = URL.createObjectURL(
+          new Blob([bytes], {type:"application/pdf"}));
+        var a = document.createElement("a");
+        a.href = url; a.download = nome;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+      }else if(data.pdfUrl || data.downloadUrl || data.url){
+        window.open(data.pdfUrl || data.downloadUrl || data.url, "_blank");
+      }else{
+        throw new Error("O PDF desta OS não foi encontrado.");
+      }
+    }catch(e){
+      if(!tratarErro(e)) alert("Não consegui baixar o PDF: " + erroSimples(e));
+    }finally{
+      var b2 = document.getElementById("btnPdf");
+      if(b2){ b2.disabled = false; b2.textContent = "BAIXAR PDF"; }
+    }
+  };
+}
+
+/* ================= área do dono ================= */
+function situacaoConta(a){
+  var st = String(a.accountStatus || a.status || "").toLowerCase();
+  var mapa = {trial:"Em teste", active:"Ativa", suspended:"Suspensa",
+    cancelled:"Cancelada", canceled:"Cancelada", expired:"Vencida",
+    pending:"Aguardando", deleted:"Excluída"};
+  return mapa[st] || (st ? st : "—");
+}
+function telaDono(){
+  app.innerHTML = topo("Contas Xecauto") + '<main>' +
+    '<div class="card">' +
+      '<label style="margin-top:0">Buscar empresa</label>' +
+      '<input id="buscaDono" type="text" placeholder="Nome ou código da base" ' +
+        'value="'+esc(buscaDono)+'" autocomplete="off">' +
+      '<div class="linha-botoes"><button type="button" class="btn" ' +
+        'id="btnAtualizarContas">'+(contasCarregando?"Carregando...":"Atualizar")+
+        '</button></div>' +
+    '</div>' +
+    '<div id="listaContas"></div></main>';
+  ligarSair();
+  document.getElementById("btnAtualizarContas").onclick = carregarContas;
+  document.getElementById("buscaDono").oninput = function(ev){
+    buscaDono = ev.target.value; desenharContas();
+  };
+  desenharContas();
+  if(contasDono===null && !contasCarregando) carregarContas();
+}
+function desenharContas(){
+  var c = document.getElementById("listaContas");
+  if(!c) return;
+  var termo = buscaDono.trim().toLowerCase();
+  var lista = (contasDono||[]).filter(function(a){
+    if(!termo) return true;
+    return String(a.companyName||"").toLowerCase().indexOf(termo)>=0 ||
+      String(a.baseCode||a.companyCode||"").toLowerCase().indexOf(termo)>=0;
+  });
+  c.innerHTML =
+    (contasErro ? '<p class="alert">'+esc(contasErro)+'</p>' : '') +
+    (contasDono===null ? '<div class="card"><p class="small">Carregando contas...</p></div>'
+      : lista.length ? lista.map(function(a){
+          var tipo = String(a.accountType||"").toLowerCase()==="prestador"
+            ? "Prestador" : "Empresa";
+          var desat = Number(a.outdatedEmployees || a.employeesOutdated ||
+            a.outdatedCount || a.outdated || 0);
+          var funcs = a.employeesActive!=null
+            ? a.employeesActive + (a.employeesTotal!=null ? " de "+a.employeesTotal : "")
+            : (a.employees!=null ? a.employees : "—");
+          var oss = a.osCount!=null ? a.osCount
+            : a.checklistsCount!=null ? a.checklistsCount
+            : a.checklists!=null ? a.checklists : "—";
+          return '<div class="card">' +
+            '<span style="font-size:19px;font-weight:800">'+
+              esc(a.companyName || a.companyCode || "Sem nome")+'</span>' +
+            (desat>0 ? '<span class="tag red">'+desat+' DESATUALIZADO'+
+              (desat>1?"S":"")+'</span>' : '') +
+            '<div class="row"><span>Código da base</span><b>'+
+              esc(a.baseCode||a.companyCode||"—")+'</b></div>' +
+            '<div class="row"><span>Tipo</span><b>'+tipo+'</b></div>' +
+            '<div class="row"><span>Situação</span><b>'+
+              esc(situacaoConta(a))+'</b></div>' +
+            (a.trialEndsAt ? '<div class="row"><span>Teste até</span><b>'+
+              esc(fmtDia(a.trialEndsAt))+'</b></div>' : '') +
+            (a.paidUntil ? '<div class="row"><span>Liberada até</span><b>'+
+              esc(fmtDia(a.paidUntil))+'</b></div>' : '') +
+            '<div class="row"><span>Funcionários</span><b>'+esc(funcs)+'</b></div>' +
+            '<div class="row"><span>Checklists</span><b>'+esc(oss)+'</b></div>' +
+          '</div>';
+        }).join("")
+      : '<div class="card"><p class="small">Nenhuma empresa encontrada.</p></div>');
+}
+async function carregarContas(){
+  if(!sessao || sessao.kind!=="dono" || contasCarregando) return;
+  contasCarregando = true; contasErro = "";
+  var btn = document.getElementById("btnAtualizarContas");
+  if(btn) btn.textContent = "Carregando...";
+  try{
+    var data = await pedir("ownerAccounts",
+      {ownerToken:sessao.ownerToken}, 60000);
+    contasDono = Array.isArray(data.accounts) ? data.accounts
+      : Array.isArray(data.items) ? data.items : [];
+  }catch(e){
+    contasErro = erroSimples(e);
+    if(contasDono===null) contasDono = [];
+  }finally{
+    contasCarregando = false;
+    if(sessao && sessao.kind==="dono"){
+      var b2 = document.getElementById("btnAtualizarContas");
+      if(b2) b2.textContent = "Atualizar";
+      desenharContas();
+    }
+  }
+}
+
+/* ================= início ================= */
+sessao = lerSessao();
+if(sessao && sessao.kind==="dono"){ telaDono(); }
+else if(sessao){
+  telaPainel();
+  carregarFuncionarios();
+  carregarChecklists(false);
+}else{
+  telaEntrada("");
+}
+</script>
+</body>
+</html>
