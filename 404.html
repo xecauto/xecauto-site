@@ -1,6 +1,14 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Xecauto</title>
 <script>
-var EXEC='https://script.google.com/macros/s/AKfycbxvfTi6jqqBGGqWIzwctMv-TeyPcYiZcdIep5AvZkD50vzOAPC0iXxPlrJqjaVMIemV-w/exec';
+// Link curto do PDF: /pdf/CODIGO -> pagina de download do servidor.
+// O caminho /a/~/macros/... evita o redirecionamento do Google
+// para /macros/u/N/... quando o aparelho tem varias contas Google
+// logadas (esse caminho quebra a abertura do Apps Script). Com
+// /a/~/ o Google resolve na conta principal e, como o servidor e
+// publico (ANYONE_ANONYMOUS, executa como o dono), abre sem
+// depender de qual conta esta logada. authuser nao resolve:
+// o Google ignora o parametro nesse redirecionamento.
+var EXEC='https://script.google.com/a/~/macros/s/AKfycbxvfTi6jqqBGGqWIzwctMv-TeyPcYiZcdIep5AvZkD50vzOAPC0iXxPlrJqjaVMIemV-w/exec';
 var m=location.pathname.match(/^\/pdf\/([A-Za-z0-9_-]+)\/?$/);
 if(m){location.replace(EXEC+'?t='+encodeURIComponent(m[1]));}
 </script></head><body><p>Xecauto — Confiança que se comprova.</p></body></html>
