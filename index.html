@@ -90,6 +90,26 @@ background:#14181e;color:var(--muted)}
 .overlay{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.92);display:flex;
 flex-direction:column;align-items:center;justify-content:center;padding:18px}
 .overlay img{max-width:100%;max-height:82vh;border-radius:12px}
+
+/* ---------- personalizar empresa ---------- */
+.phoneRow{display:flex;gap:10px;align-items:stretch}
+.phoneRow input[type=tel]{flex:1;min-width:0}
+.whatsCheck{display:flex;align-items:center;gap:7px;margin:0;padding:0 14px;
+border:1px solid var(--line);border-radius:16px;color:var(--text);font-weight:700;
+background:linear-gradient(180deg,#3c4452,#2a3039);white-space:nowrap;cursor:pointer}
+.whatsCheck input{width:20px;height:20px;padding:0;accent-color:#25d366}
+.logoPreview{display:block;max-width:260px;max-height:170px;margin:6px auto;
+border-radius:12px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
+.swatch{width:46px;height:46px;border-radius:12px;border:2px solid var(--line);padding:0}
+.swatch.sel{border-color:#fff;box-shadow:0 0 0 2px #fff}
+input[type=color]{height:56px;padding:6px;cursor:pointer}
+.checkLine{display:flex;align-items:center;gap:10px;color:var(--text);
+font-size:17px;margin:18px 0;cursor:pointer}
+.checkLine input{width:24px;height:24px;padding:0;accent-color:var(--red)}
+details{margin:16px 0}
+summary{font-weight:800;cursor:pointer;padding:8px 0}
+.socialName{display:block;color:var(--muted);font-weight:700;margin:12px 0 6px}
 @media(max-width:560px){.topo img{height:34px}.topo .empresa{font-size:16px}}
 </style>
 </head>
@@ -113,6 +133,8 @@ var baseVeiculos = null, baseErro = "";
 var funcionarios = null, funcErro = "", funcCarregando = false;
 var detalhe = null, detalheErro = "", detalheCarregando = false, detalheVolta = "checklists";
 var contasDono = null, contasErro = "", contasCarregando = false, buscaDono = "";
+var perfil = null, perfilErro = "", perfilMsg = "", perfilCarregando = false,
+  perfilSalvando = false;
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -205,7 +227,7 @@ function sair(aviso){
     pedir("ownerLogout",{ownerToken:sessao.ownerToken},15000).catch(function(){});
   sessao = null; salvarSessao();
   aba="checklists"; detalhe=null; listaOs=[]; baseVeiculos=null;
-  funcionarios=null; contasDono=null;
+  funcionarios=null; contasDono=null; perfil=null;
   telaEntrada(aviso||"");
 }
 function tratarErro(e, onde){
@@ -372,7 +394,7 @@ function ligarSair(){
 }
 function telaPainel(){
   var abas = [["checklists","Checklists"],["base","Veículos na base"],
-    ["funcionarios","Funcionários"]];
+    ["funcionarios","Funcionários"],["personalizar","Personalizar empresa"]];
   app.innerHTML = topo(sessao.companyName) + '<main>' +
     '<div class="abas">' + abas.map(function(a){
       return '<button type="button" class="aba'+(aba===a[0]?" on":"")+
@@ -388,6 +410,8 @@ function telaPainel(){
       if(aba==="base" && baseVeiculos===null) carregarBase();
       if(aba==="funcionarios" && funcionarios===null && !funcCarregando)
         carregarFuncionarios();
+      if(aba==="personalizar" && perfil===null && !perfilCarregando)
+        carregarPerfil();
     };
   });
   desenharAba();
@@ -432,6 +456,7 @@ function desenharAba(){
   if(detalhe){ desenharDetalhe(c); return; }
   if(aba==="checklists") desenharChecklists(c);
   else if(aba==="base") desenharBase(c);
+  else if(aba==="personalizar") desenharPersonalizar(c);
   else desenharFuncionarios(c);
 }
 function desenharChecklists(c){
@@ -583,6 +608,331 @@ async function carregarFuncionarios(){
     funcCarregando = false;
     if(sessao && !detalhe && (aba==="funcionarios" || aba==="checklists"))
       desenharAba();
+  }
+}
+
+
+/* ================= personalizar empresa ================= */
+function perfilVazio(){
+  return {name:sessao.companyName||"", cnpj:"", address:"", phone:"",
+    phones:[], phoneWhatsapp:[], email:"", socialFacebook:"",
+    socialInstagram:"", socialX:"", socialsOther:[], color:"#c62828",
+    logo:"", hasEmployees:true};
+}
+async function carregarPerfil(){
+  if(!sessao || sessao.kind!=="gestor" || perfilCarregando) return;
+  perfilCarregando = true; perfilErro = "";
+  if(aba==="personalizar" && !detalhe) desenharAba();
+  try{
+    var data = await pedir("managerStatus", authGestor(), 60000);
+    var pr = data.companyProfile || {};
+    perfil = perfilVazio();
+    perfil.name = pr.name || pr.companyName ||
+      (data.company && data.company.companyName) || sessao.companyName || "";
+    perfil.cnpj = pr.cnpj || "";
+    perfil.address = pr.address || "";
+    perfil.phone = pr.phone || "";
+    perfil.phones = Array.isArray(pr.phones) ? pr.phones.slice(0,5) : [];
+    perfil.phoneWhatsapp = Array.isArray(pr.phoneWhatsapp)
+      ? pr.phoneWhatsapp.slice() : [];
+    perfil.email = pr.email || "";
+    perfil.socialFacebook = pr.socialFacebook || "";
+    perfil.socialInstagram = pr.socialInstagram || "";
+    perfil.socialX = pr.socialX || "";
+    perfil.socialsOther = Array.isArray(pr.socialsOther)
+      ? pr.socialsOther.slice(0,6) : [];
+    perfil.color = /^#[0-9a-fA-F]{6}$/.test(pr.color||"") ? pr.color : "#c62828";
+    perfil.logo = pr.logo || "";
+    perfil.hasEmployees = pr.hasEmployees===true ? true
+      : pr.hasEmployees===false ? false
+      : !!(funcionarios && funcionarios.length);
+    if(perfil.name) sessao.companyName = perfil.name;
+  }catch(e){
+    if(tratarErro(e)) return;
+    perfilErro = erroSimples(e);
+    if(perfil===null) perfil = perfilVazio();
+  }finally{
+    perfilCarregando = false;
+    if(sessao && aba==="personalizar" && !detalhe) desenharAba();
+  }
+}
+function capturarPerfil(){
+  if(!perfil || !document.getElementById("pfNome")) return perfil;
+  var val = function(id){ var el=document.getElementById(id);
+    return el ? el.value : ""; };
+  perfil.name = val("pfNome");
+  perfil.cnpj = val("pfCnpj");
+  perfil.address = val("pfEndereco");
+  perfil.phone = val("pfTelefone");
+  perfil.phones = Array.prototype.map.call(
+    document.querySelectorAll(".pfPhoneExtra"), function(x){return x.value;});
+  var flags = [];
+  document.querySelectorAll(".pfWhats").forEach(function(el){
+    flags[Number(el.dataset.idx)||0] = !!el.checked;
+  });
+  perfil.phoneWhatsapp = flags;
+  perfil.email = val("pfEmail");
+  perfil.socialFacebook = val("pfFacebook");
+  perfil.socialInstagram = val("pfInstagram");
+  perfil.socialX = val("pfX");
+  perfil.socialsOther = Array.prototype.map.call(
+    document.querySelectorAll(".pfSocialOther"), function(x){return x.value;});
+  perfil.color = val("pfCor") || perfil.color;
+  var func = document.getElementById("pfFuncionarios");
+  if(func) perfil.hasEmployees = !!func.checked;
+  return perfil;
+}
+function whatsHtml(idx){
+  var marcado = perfil.phoneWhatsapp && perfil.phoneWhatsapp[idx];
+  return '<label class="whatsCheck"><input type="checkbox" class="pfWhats" ' +
+    'data-idx="'+idx+'"'+(marcado?" checked":"")+'> WhatsApp</label>';
+}
+function desenharPersonalizar(c){
+  if(perfil===null || perfilCarregando){
+    c.innerHTML = '<div class="card"><p class="small">' +
+      'Carregando dados da empresa...</p></div>';
+    return;
+  }
+  var cores = ["#c62828","#1565c0","#1b7a43","#6a1b9a","#e65100","#111111"];
+  var temExtra = perfil.phones.length || perfil.email ||
+    perfil.socialFacebook || perfil.socialInstagram || perfil.socialX ||
+    perfil.socialsOther.length;
+  c.innerHTML =
+  '<div class="card">' +
+    '<h1>Personalizar empresa</h1>' +
+    '<p class="small">Cor, logo e dados da empresa. Salvando aqui, muda no ' +
+      'aplicativo dos funcionários e no PDF.</p>' +
+    (perfilErro ? '<p class="alert">'+esc(perfilErro)+'</p>' : '') +
+    (perfilMsg ? '<p class="okmsg">'+esc(perfilMsg)+'</p>' : '') +
+    (perfil.logo
+      ? '<img class="logoPreview" src="'+esc(perfil.logo)+'" alt="Logo da empresa">'
+      : '<p class="small" style="text-align:center">Sem logo ainda</p>') +
+    '<p class="small">Dica: escolha a logo em PNG, de preferência com fundo ' +
+      'transparente. O site ajusta o tamanho sozinho, sem distorcer.</p>' +
+    '<input type="file" id="pfLogoArquivo" accept="image/*" hidden>' +
+    '<div class="linha-botoes" style="margin:0 0 6px">' +
+      '<button type="button" class="btn" id="pfEscolherLogo">Escolher logo</button>' +
+      (perfil.logo
+        ? '<button type="button" class="btn" id="pfRemoverLogo">Remover logo</button>'
+        : '') +
+    '</div>' +
+    '<label>Nome da empresa</label>' +
+    '<input type="text" id="pfNome" value="'+esc(perfil.name)+'" autocomplete="off">' +
+    '<label>CNPJ</label>' +
+    '<input type="tel" id="pfCnpj" value="'+esc(perfil.cnpj)+'" ' +
+      'placeholder="Ex.: 12.345.678/0001-90" autocomplete="off">' +
+    '<label>Endereço</label>' +
+    '<input type="text" id="pfEndereco" value="'+esc(perfil.address)+'" ' +
+      'placeholder="Rua, número, bairro, cidade" autocomplete="off">' +
+    '<label>Telefone</label>' +
+    '<div class="phoneRow"><input type="tel" id="pfTelefone" value="'+
+      esc(perfil.phone)+'" placeholder="Ex.: (31) 99999-9999" ' +
+      'autocomplete="off">'+whatsHtml(0)+'</div>' +
+    '<details'+(temExtra?" open":"")+'>' +
+      '<summary>Mais telefones, e-mail e redes sociais (opcional)</summary>' +
+      perfil.phones.map(function(ph,i){
+        return '<label>Telefone extra '+(i+1)+'</label>' +
+          '<div class="phoneRow"><input type="tel" class="pfPhoneExtra" value="'+
+            esc(ph)+'" autocomplete="off">'+whatsHtml(i+1)+'</div>' +
+          '<div class="linha-botoes"><button type="button" class="btn" ' +
+            'data-remover-telefone="'+i+'">Remover telefone</button></div>';
+      }).join("") +
+      (perfil.phones.length<5
+        ? '<div class="linha-botoes"><button type="button" class="btn" ' +
+          'id="pfAddTelefone">+ Adicionar telefone</button></div>' : '') +
+      '<label>E-mail da empresa</label>' +
+      '<input type="email" id="pfEmail" value="'+esc(perfil.email)+'" ' +
+        'placeholder="empresa@exemplo.com" autocomplete="off">' +
+      '<label>Redes sociais</label>' +
+      '<span class="socialName">Facebook</span>' +
+      '<input type="text" id="pfFacebook" value="'+esc(perfil.socialFacebook)+'" ' +
+        'placeholder="@empresa ou facebook.com/empresa" autocomplete="off">' +
+      '<span class="socialName">Instagram</span>' +
+      '<input type="text" id="pfInstagram" value="'+esc(perfil.socialInstagram)+'" ' +
+        'placeholder="@empresa" autocomplete="off">' +
+      '<span class="socialName">X</span>' +
+      '<input type="text" id="pfX" value="'+esc(perfil.socialX)+'" ' +
+        'placeholder="@empresa" autocomplete="off">' +
+      perfil.socialsOther.map(function(soc,i){
+        return '<label>Outra rede '+(i+1)+'</label>' +
+          '<input type="text" class="pfSocialOther" value="'+esc(soc)+'" ' +
+            'autocomplete="off">' +
+          '<div class="linha-botoes"><button type="button" class="btn" ' +
+            'data-remover-rede="'+i+'">Remover rede social</button></div>';
+      }).join("") +
+      (perfil.socialsOther.length<6
+        ? '<div class="linha-botoes"><button type="button" class="btn" ' +
+          'id="pfAddRede">+ Adicionar outra rede</button></div>' : '') +
+    '</details>' +
+    '<label>Cor principal</label>' +
+    '<div class="swatches">' + cores.map(function(cor){
+      return '<button type="button" class="swatch'+
+        (perfil.color.toLowerCase()===cor?" sel":"")+'" data-cor="'+cor+
+        '" style="background:'+cor+'" aria-label="Cor '+cor+'"></button>';
+    }).join("") + '</div>' +
+    '<input type="color" id="pfCor" value="'+esc(perfil.color)+'">' +
+    '<label class="checkLine"><input type="checkbox" id="pfFuncionarios"'+
+      (perfil.hasEmployees?" checked":"")+'> Tenho funcionários</label>' +
+    '<button type="button" class="bigbtn" id="pfSalvar"'+
+      (perfilSalvando?" disabled":"")+'>'+
+      (perfilSalvando?"SALVANDO...":"SALVAR EMPRESA")+'</button>' +
+  '</div>';
+
+  document.getElementById("pfEscolherLogo").onclick = function(){
+    document.getElementById("pfLogoArquivo").click();
+  };
+  document.getElementById("pfLogoArquivo").onchange = function(ev){
+    var arq = ev.target.files && ev.target.files[0];
+    if(!arq) return;
+    capturarPerfil();
+    ajustarLogo(arq).then(function(dataUrl){
+      perfil.logo = dataUrl; perfilMsg = ""; perfilErro = "";
+      desenharAba();
+    }).catch(function(e){
+      perfilErro = erroSimples(e); desenharAba();
+    });
+  };
+  var rem = document.getElementById("pfRemoverLogo");
+  if(rem) rem.onclick = function(){
+    capturarPerfil(); perfil.logo = ""; perfilMsg = ""; desenharAba();
+  };
+  var addTel = document.getElementById("pfAddTelefone");
+  if(addTel) addTel.onclick = function(){
+    capturarPerfil();
+    perfil.phones.push("");
+    perfil.phoneWhatsapp[perfil.phones.length] = false;
+    desenharAba();
+  };
+  c.querySelectorAll("[data-remover-telefone]").forEach(function(b){
+    b.onclick = function(){
+      capturarPerfil();
+      var i = Number(b.dataset.removerTelefone);
+      perfil.phones.splice(i,1);
+      perfil.phoneWhatsapp.splice(i+1,1);
+      desenharAba();
+    };
+  });
+  var addRede = document.getElementById("pfAddRede");
+  if(addRede) addRede.onclick = function(){
+    capturarPerfil(); perfil.socialsOther.push(""); desenharAba();
+  };
+  c.querySelectorAll("[data-remover-rede]").forEach(function(b){
+    b.onclick = function(){
+      capturarPerfil();
+      perfil.socialsOther.splice(Number(b.dataset.removerRede),1);
+      desenharAba();
+    };
+  });
+  c.querySelectorAll("[data-cor]").forEach(function(b){
+    b.onclick = function(){
+      document.getElementById("pfCor").value = b.dataset.cor;
+      c.querySelectorAll(".swatch").forEach(function(x){
+        x.classList.toggle("sel", x===b);
+      });
+    };
+  });
+  document.getElementById("pfCor").oninput = function(ev){
+    var v = ev.target.value.toLowerCase();
+    c.querySelectorAll(".swatch").forEach(function(x){
+      x.classList.toggle("sel", x.dataset.cor===v);
+    });
+  };
+  document.getElementById("pfSalvar").onclick = salvarPerfil;
+}
+/* Reduz a logo no navegador para caber no limite do servidor
+   (512 KB em base64), sem distorcer e mantendo a transparência
+   do PNG quando possível. */
+function ajustarLogo(arquivo){
+  return new Promise(function(resolve, reject){
+    var url = URL.createObjectURL(arquivo);
+    var img = new Image();
+    img.onload = function(){
+      URL.revokeObjectURL(url);
+      var limite = 500000;
+      var transparente = /png|webp/i.test(arquivo.type||"");
+      var tamanhos = [800,640,512,400,320,256,200,160];
+      function desenhar(maxLado, fundoBranco){
+        var escala = Math.min(1, maxLado/Math.max(img.width,img.height));
+        var w = Math.max(1, Math.round(img.width*escala));
+        var h = Math.max(1, Math.round(img.height*escala));
+        var cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        var ctx = cv.getContext("2d");
+        if(fundoBranco){ ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,w,h); }
+        ctx.drawImage(img,0,0,w,h);
+        return cv;
+      }
+      var i, cv, saida;
+      if(transparente){
+        for(i=0;i<tamanhos.length;i++){
+          cv = desenhar(tamanhos[i], false);
+          saida = cv.toDataURL("image/png");
+          if(saida.length<=limite){ resolve(saida); return; }
+        }
+      }
+      var qualidades = [0.88,0.8,0.72,0.64];
+      for(i=0;i<tamanhos.length;i++){
+        cv = desenhar(tamanhos[i], true);
+        for(var q=0;q<qualidades.length;q++){
+          saida = cv.toDataURL("image/jpeg", qualidades[q]);
+          if(saida.length<=limite){ resolve(saida); return; }
+        }
+      }
+      reject(new Error("Esta logo é grande demais. Tente outra imagem."));
+    };
+    img.onerror = function(){
+      URL.revokeObjectURL(url);
+      reject(new Error("Não consegui abrir esta imagem. Tente outra."));
+    };
+    img.src = url;
+  });
+}
+async function salvarPerfil(){
+  if(perfilSalvando) return;
+  capturarPerfil();
+  var nome = perfil.name.trim();
+  if(!nome){ perfilErro = "Escreva o nome da empresa."; perfilMsg = "";
+    desenharAba(); return; }
+  var email = perfil.email.trim();
+  if(email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){
+    perfilErro = "Confira o e-mail da empresa."; perfilMsg = "";
+    desenharAba(); return;
+  }
+  var telefones = perfil.phones.map(function(x){return x.trim();});
+  var flags = [!!perfil.phoneWhatsapp[0]];
+  telefones.forEach(function(ph,i){
+    flags.push(!!perfil.phoneWhatsapp[i+1]);
+  });
+  var dados = {
+    name:nome, companyName:nome,
+    cnpj:perfil.cnpj.trim(), address:perfil.address.trim(),
+    phone:perfil.phone.trim(), phones:telefones, phoneWhatsapp:flags,
+    email:email,
+    socialFacebook:perfil.socialFacebook.trim(),
+    socialInstagram:perfil.socialInstagram.trim(),
+    socialX:perfil.socialX.trim(),
+    socialsOther:perfil.socialsOther.map(function(x){return x.trim();})
+      .filter(Boolean),
+    color:perfil.color, logo:perfil.logo||"",
+    hasEmployees:!!perfil.hasEmployees
+  };
+  perfilSalvando = true; perfilErro = ""; perfilMsg = "";
+  desenharAba();
+  try{
+    await pedir("updateCompanyProfile",
+      Object.assign(authGestor(), {profile:dados,
+        hasEmployees:dados.hasEmployees, companyName:nome}), 90000);
+    perfil = Object.assign({}, perfil, dados);
+    sessao.companyName = nome; salvarSessao();
+    perfilMsg = "Empresa salva. As mudanças já valem para os aplicativos " +
+      "e para o PDF.";
+    telaPainel();
+  }catch(e){
+    if(tratarErro(e)) return;
+    perfilErro = "Não consegui salvar: " + erroSimples(e);
+  }finally{
+    perfilSalvando = false;
+    if(sessao && aba==="personalizar" && !detalhe) desenharAba();
   }
 }
 
