@@ -112,7 +112,7 @@ summary{font-weight:800;cursor:pointer;padding:8px 0}
 .socialName{display:block;color:var(--muted);font-weight:700;margin:12px 0 6px}
 @media(max-width:560px){.topo img{height:34px}.topo .empresa{font-size:16px}}
 </style>
-</head>
+<script src="https://www.google.com/recaptcha/api.js?render=explicit" async defer></script></head>
 <body>
 <div id="app"></div>
 <script>
@@ -260,7 +260,7 @@ function telaEntrada(aviso){
       '<input id="cadEmail" type="email" placeholder="E-mail da empresa" autocapitalize="none">' +
       '<input id="cadCnpj" type="text" placeholder="CNPJ" inputmode="numeric">' +
       '<input id="cadTelefone" type="tel" placeholder="Telefone (opcional)">' +
-      '<input id="cadSenha" type="password" placeholder="Crie uma senha">' +
+      '<input id="cadSenha" type="password" placeholder="Crie uma senha"><div id="cadCaptcha" style="display:flex;justify-content:center"></div>' +
       '<button class="bigbtn" id="btnCadastrar" type="button">CRIAR CONTA</button>' +
       '<div class="centro"><button type="button" class="linkbtn" id="btnVoltarCadastro">Voltar</button></div>' +
     '</div>' +
@@ -347,6 +347,9 @@ function telaEntrada(aviso){
     document.getElementById("formEntrar").hidden = true;
     btnCriar.parentNode.hidden = true;
     document.getElementById("boxCadastro").hidden = false;
+    if(window.grecaptcha && !window._cadCaptchaId){
+      window._cadCaptchaId = grecaptcha.render("cadCaptcha", {sitekey:"6Lckl1IuAAAAAMadzw9ZUqu4PzzZOHG-NNdCfL4W"});
+    }
     document.getElementById("cadNome").focus();
   };
   document.getElementById("btnVoltarCadastro").onclick = function(){ telaEntrada(""); };
@@ -362,7 +365,7 @@ function telaEntrada(aviso){
     if(senha.length<6){ alert("Crie uma senha com pelo menos 6 caracteres."); return; }
     var btn = ev.currentTarget; btn.disabled = true; btn.textContent = "CRIANDO...";
     try{
-      await pedir("registerAccount", {accountType:"company", name:nome, companyName:nome, email:email, cnpj:cnpj, document:cnpj, phone:tel, password:senha}, 30000);
+      await pedir("registerAccount", {accountType:"company", name:nome, companyName:nome, email:email, cnpj:cnpj, document:cnpj, phone:tel, password:senha, webPanel:true, recaptchaToken:(window.grecaptcha&&window._cadCaptchaId!==undefined?grecaptcha.getResponse(window._cadCaptchaId):"")}, 30000);
       var data = await pedir("loginAccount", {email:email, password:senha, webPanel:true, deviceLabel:"Painel no site"}, 30000);
       sessao = {kind:"gestor", token:data.managerToken, companyCode:data.companyCode||data.baseCode, baseCode:data.baseCode||data.companyCode, companyName:data.companyName||nome};
       salvarSessao(); aba = "checklists"; detalhe = null;
