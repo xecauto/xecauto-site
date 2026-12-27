@@ -252,6 +252,18 @@ function telaEntrada(aviso){
       '<div class="centro"><button type="button" class="linkbtn" ' +
         'id="btnEsqueci">Esqueci a senha</button></div>' +
     '</form>' +
+    '<div class="centro" style="margin-top:18px">' +
+      '<button type="button" class="btn" id="btnCriarConta">' +
+      'Criar conta da empresa</button></div>' +
+    '<div class="box" id="boxCadastro" hidden>' +
+      '<input id="cadNome" type="text" placeholder="Nome da empresa">' +
+      '<input id="cadEmail" type="email" placeholder="E-mail da empresa" autocapitalize="none">' +
+      '<input id="cadCnpj" type="text" placeholder="CNPJ" inputmode="numeric">' +
+      '<input id="cadTelefone" type="tel" placeholder="Telefone (opcional)">' +
+      '<input id="cadSenha" type="password" placeholder="Crie uma senha">' +
+      '<button class="bigbtn" id="btnCadastrar" type="button">CRIAR CONTA</button>' +
+      '<div class="centro"><button type="button" class="linkbtn" id="btnVoltarCadastro">Voltar</button></div>' +
+    '</div>' +
     '<div class="centro" style="margin-top:18px"><a class="btn" ' +
       'href="checklist-v0-40.apk" download ' +
       'style="display:inline-block;text-decoration:none">' +
@@ -330,6 +342,36 @@ function telaEntrada(aviso){
     }
   };
 
+  var btnCriar = document.getElementById("btnCriarConta");
+  if(btnCriar) btnCriar.onclick = function(){
+    document.getElementById("formEntrar").hidden = true;
+    btnCriar.parentNode.hidden = true;
+    document.getElementById("boxCadastro").hidden = false;
+    document.getElementById("cadNome").focus();
+  };
+  document.getElementById("btnVoltarCadastro").onclick = function(){ telaEntrada(""); };
+  document.getElementById("btnCadastrar").onclick = async function(ev){
+    var nome = document.getElementById("cadNome").value.trim();
+    var email = document.getElementById("cadEmail").value.trim().toLowerCase();
+    var cnpj = document.getElementById("cadCnpj").value.replace(/\D/g,"");
+    var tel = document.getElementById("cadTelefone").value.trim();
+    var senha = document.getElementById("cadSenha").value;
+    if(!nome){ alert("Informe o nome da empresa."); return; }
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ alert("Confira o e-mail."); return; }
+    if(cnpj.length!==14){ alert("Confira o CNPJ, são 14 números."); return; }
+    if(senha.length<6){ alert("Crie uma senha com pelo menos 6 caracteres."); return; }
+    var btn = ev.currentTarget; btn.disabled = true; btn.textContent = "CRIANDO...";
+    try{
+      await pedir("registerAccount", {accountType:"company", name:nome, companyName:nome, email:email, cnpj:cnpj, document:cnpj, phone:tel, password:senha}, 30000);
+      var data = await pedir("loginAccount", {email:email, password:senha, webPanel:true, deviceLabel:"Painel no site"}, 30000);
+      sessao = {kind:"gestor", token:data.managerToken, companyCode:data.companyCode||data.baseCode, baseCode:data.baseCode||data.companyCode, companyName:data.companyName||nome};
+      salvarSessao(); aba = "checklists"; detalhe = null;
+      telaPainel(); carregarFuncionarios(); carregarChecklists(false);
+    }catch(e){
+      alert("Não consegui criar: " + erroSimples(e));
+      btn.disabled = false; btn.textContent = "CRIAR CONTA";
+    }
+  };
   document.getElementById("formEntrar").onsubmit = async function(ev){
     ev.preventDefault();
     var senha = document.getElementById("campoSenha").value;
