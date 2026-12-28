@@ -260,8 +260,9 @@ function telaEntrada(aviso){
       '<p class="okmsg" id="okEntrar" hidden></p>' +
       '<input id="campoId" type="text" placeholder="E-mail ou CNPJ" ' +
         'autocomplete="username" autocapitalize="none">' +
-      '<input id="campoSenha" type="password" placeholder="Senha" ' +
-        'autocomplete="current-password">' +
+      '<div style="position:relative"><input id="campoSenha" type="password" placeholder="Senha" ' +
+        'autocomplete="current-password" style="padding-right:56px;width:100%;box-sizing:border-box">' +
+        '<button type="button" class="linkbtn" data-olho="campoSenha" aria-label="Mostrar ou ocultar senha" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:22px;padding:6px">👁</button></div>' +
       '<label style="display:flex;align-items:center;gap:10px;justify-content:center;margin:4px 0 12px;cursor:pointer">' +
         '<input id="manterConectado" type="checkbox" checked style="width:22px;height:22px"> Manter-me conectado</label>' +
       '<button class="bigbtn" id="btnEntrar" type="submit">ENTRAR</button>' +
@@ -277,14 +278,14 @@ function telaEntrada(aviso){
       '<input id="cadEmail" type="email" placeholder="E-mail da empresa" autocapitalize="none">' +
       '<input id="cadCnpj" type="text" placeholder="CNPJ" inputmode="numeric">' +
       '<input id="cadTelefone" type="tel" placeholder="Telefone (opcional)">' +
-      '<input id="cadSenha" type="password" placeholder="Crie uma senha"><div id="cadCaptcha" style="display:flex;justify-content:center"></div>' +
+      '<div style="position:relative"><input id="cadSenha" type="password" placeholder="Crie uma senha" style="padding-right:56px;width:100%;box-sizing:border-box"><button type="button" class="linkbtn" data-olho="cadSenha" aria-label="Mostrar ou ocultar senha" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:22px;padding:6px">👁</button></div><div id="cadCaptcha" style="display:flex;justify-content:center"></div>' +
       '<button class="bigbtn" id="btnCadastrar" type="button">CRIAR CONTA</button>' +
       '<div class="centro"><button type="button" class="linkbtn" id="btnVoltarCadastro">Voltar</button></div>' +
     '</div>' +
     '<div class="centro" style="margin-top:18px"><a class="btn" ' +
-      'href="checklist-v0-48.apk" download ' +
+      'href="checklist-v0-49.apk" download ' +
       'style="display:inline-block;text-decoration:none">' +
-      'Baixar aplicativo 0.48</a></div>' +
+      'Baixar aplicativo 0.49</a></div>' +
     '<div class="box" id="boxRecuperar" hidden>' +
       '<p class="small">Digite o e-mail cadastrado. Enviamos um código para ele.</p>' +
       '<input id="recEmail" type="email" placeholder="E-mail cadastrado" ' +
@@ -294,8 +295,9 @@ function telaEntrada(aviso){
       '<div id="recTrocar" hidden style="display:flex;flex-direction:column;gap:14px">' +
         '<input id="recCodigo" type="text" placeholder="Código recebido" ' +
           'autocomplete="one-time-code" autocapitalize="characters">' +
-        '<input id="recNovaSenha" type="password" placeholder="Senha nova" ' +
-          'autocomplete="new-password">' +
+        '<div style="position:relative"><input id="recNovaSenha" type="password" placeholder="Senha nova" ' +
+          'autocomplete="new-password" style="padding-right:56px;width:100%;box-sizing:border-box">' +
+          '<button type="button" class="linkbtn" data-olho="recNovaSenha" aria-label="Mostrar ou ocultar senha" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:22px;padding:6px">👁</button></div>' +
         '<button class="bigbtn" id="btnTrocarSenha" type="button">TROCAR SENHA</button>' +
       '</div>' +
       '<div class="centro"><button type="button" class="linkbtn" ' +
@@ -303,6 +305,12 @@ function telaEntrada(aviso){
     '</div>' +
   '</div>';
 
+  app.querySelectorAll("[data-olho]").forEach(function(b){
+    b.onclick = function(){
+      var campo = document.getElementById(b.dataset.olho);
+      if(campo) campo.type = campo.type==="password" ? "text" : "password";
+    };
+  });
   var erro = document.getElementById("erroEntrar");
   var ok = document.getElementById("okEntrar");
   function mostrarErro(m){ erro.textContent=m; erro.hidden=!m; }
@@ -715,8 +723,8 @@ function desenharFuncionarios(c){
       '<p style="font-size:34px;letter-spacing:3px;text-align:center;margin:10px 0"><b>'+
       esc(vagaAberta.activationCode)+'</b></p>' +
       '<button type="button" class="bigbtn" id="btnCopiarVaga">COPIAR CÓDIGO</button>' +
-      '<p class="small">Mande o código da base e esse código pro prestador. ' +
-      'Ele só some quando for usado.</p></div>' : '') +
+      '<p class="small">Mande o código da base e esse código pro prestador.</p>' +
+      '<div class="centro"><button type="button" class="linkbtn" id="btnCancelarVaga">Cancelar</button></div></div>' : '') +
     '<div class="linha-botoes" style="margin:0 0 14px">' +
     '<button type="button" class="btn" id="btnAtualizarFunc">' +
     (funcCarregando ? "Carregando..." : "Atualizar") + '</button></div>' +
@@ -758,6 +766,29 @@ function desenharFuncionarios(c){
       btnCopiar.textContent = "COPIADO";
     }catch(e){
       alert(texto);
+    }
+  };
+  var btnCancelarVaga = document.getElementById("btnCancelarVaga");
+  if(btnCancelarVaga) btnCancelarVaga.onclick = async function(){
+    if(!confirm("Cancelar esta vaga? O código para de valer.")) return;
+    btnCancelarVaga.disabled = true;
+    try{
+      var alvo = vagaAberta || {};
+      var empId = alvo.employeeId || "";
+      if(!empId && funcionarios){
+        var achado = funcionarios.find(function(f){
+          return String(parseInt(f.slot,10))===String(parseInt(alvo.slot,10));
+        });
+        if(achado) empId = achado.employeeId || "";
+      }
+      await pedir("revokeEmployee", Object.assign(authGestor(), {
+        employeeId:empId, slot:alvo.slot || ""}), 60000);
+      vagaAberta = null; funcionarios = null;
+      await carregarFuncionarios();
+      alert("Vaga cancelada. O código não vale mais.");
+    }catch(e){
+      if(!tratarErro(e)) alert("Não consegui cancelar: " + erroSimples(e));
+      desenharAba();
     }
   };
   document.getElementById("btnHistoricoFunc").onclick = function(){
@@ -814,7 +845,8 @@ async function abrirVaga(){
         baseCode: data.baseCode || data.companyCode ||
           sessao.baseCode || sessao.companyCode,
         activationCode: data.activationCode,
-        slot: data.slot || ""
+        slot: data.slot || "",
+        employeeId: data.employeeId || ""
       };
     }
     funcionarios = null;
@@ -1055,8 +1087,6 @@ function desenharPersonalizar(c){
     '<label>Tom</label><input class="colorTone" type="range" id="pfCorTone" min="0" max="100" value="85">' +
     '<div class="colorPreview" id="pfCorPreview" style="background:'+esc(perfil.color)+'"></div></div>' +
     '<input type="hidden" id="pfCor" value="'+esc(perfil.color)+'">' +
-    '<label class="checkLine"><input type="checkbox" id="pfFuncionarios"'+
-      (perfil.hasEmployees?" checked":"")+'> Tenho funcionários</label>' +
     '<button type="button" class="bigbtn" id="pfSalvar"'+
       (perfilSalvando?" disabled":"")+'>'+
       (perfilSalvando?"SALVANDO...":"SALVAR EMPRESA")+'</button>' +
@@ -1359,8 +1389,17 @@ function desenharDetalhe(c){
       var ov = document.createElement("div");
       ov.className = "overlay";
       ov.innerHTML = '<img src="'+esc(b.dataset.foto)+'" alt="Foto ampliada">' +
+        '<button type="button" class="btn" id="btnBaixarFoto" style="margin-top:14px">Baixar foto</button>' +
         '<button type="button" class="btn" style="margin-top:14px">Fechar</button>';
       ov.onclick = function(){ ov.remove(); };
+      var btnFoto = ov.querySelector("#btnBaixarFoto");
+      if(btnFoto) btnFoto.onclick = function(ev){
+        ev.stopPropagation();
+        var a = document.createElement("a");
+        a.href = b.dataset.foto;
+        a.download = "foto-os-" + (item.os || "") + ".jpg";
+        document.body.appendChild(a); a.click(); a.remove();
+      };
       document.body.appendChild(ov);
     };
   });
