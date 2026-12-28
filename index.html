@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Xecauto — Painel da empresa</title>
 <meta name="description" content="Xecauto — Confiança que se comprova. Checklist de avarias para prestadores de guincho.">
 <link rel="icon" href="logo.png">
@@ -121,7 +124,7 @@ summary{font-weight:800;cursor:pointer;padding:8px 0}
    O caminho /a/~/ evita o redirecionamento do Google quando o
    aparelho tem varias contas logadas (igual ao link curto). */
 var EXEC = "https://script.google.com/a/~/macros/s/AKfycbxvfTi6jqqBGGqWIzwctMv-TeyPcYiZcdIep5AvZkD50vzOAPC0iXxPlrJqjaVMIemV-w/exec";
-var SESS_KEY = "xecautoPainelSite";
+var SESS_KEY = "xecautoPainelSiteV2"; /* v2: sessao velha (token do banco novo) ignorada */
 var app = document.getElementById("app");
 
 var sessao = null;          /* {kind:"gestor",token,companyCode,baseCode,companyName} | {kind:"dono",ownerToken} */
