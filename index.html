@@ -241,6 +241,20 @@ function tratarErro(e, onde){
 }
 
 /* ================= entrada ================= */
+
+async function loginSupabase(payload){
+  var ctrl = new AbortController();
+  var timer = setTimeout(function(){ ctrl.abort(); }, 8000);
+  try{
+    var r = await fetch("https://nhqzxkifpilcxfivhekp.supabase.co/functions/v1/api",
+      {method:"POST", headers:{"Content-Type":"application/json"},
+       body:JSON.stringify(Object.assign({action:"loginAccount"}, payload)),
+       signal:ctrl.signal});
+    var data = await r.json();
+    if(!r.ok || !data.ok || !data.managerToken) throw new Error("supabase");
+    return data;
+  } finally { clearTimeout(timer); }
+}
 function telaEntrada(aviso){
   app.innerHTML =
   '<div class="entrada">' +
@@ -413,7 +427,11 @@ function telaEntrada(aviso){
         payload = {baseCode:id.toUpperCase(), password:senha, webPanel:true};
       }
       payload.deviceLabel = "Painel no site";
-      var data = await pedir("loginAccount", payload, 30000);
+      var data = null;
+      if(String(payload.email||"").toLowerCase()!=="suporte.xecauto@gmail.com"){
+        try{ data = await loginSupabase(payload); }catch(e){ data = null; }
+      }
+      if(!data) data = await pedir("loginAccount", payload, 30000);
       /* Dono entra como os outros: servidor reconhece a conta
          dele no login comum e devolve kind:"dono". */
       if(data.kind === "dono" && data.ownerToken){
