@@ -1194,27 +1194,66 @@ async function salvarPerfil(){
 /* Lista do banco novo vem sem serverChecklistId/clientChecklistId.
  * Detalhe, PDF e apagar rodam no servidor antigo, que so procura
  * por esses ids. Sem id, resolve pela OS na lista antiga antes. */
+function normOs(v){return String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");}
+function normPlaca(v){return String(v||"").toUpperCase().replace(/[^A-Z0-9]/g,"");}
+function casarItem(item,itens){
+  var osAlvo=normOs(item.os), placaAlvo=normPlaca(item.plate||item.plateMasked);
+  var melhor=null, melhorPontos=-1;
+  (itens||[]).forEach(function(it){
+    if(!it.serverChecklistId && !it.clientChecklistId) return;
+    var pontos=0;
+    if(osAlvo && normOs(it.os)===osAlvo) pontos+=100;
+    else if(osAlvo && normOs(it.os).indexOf(osAlvo)>=0) pontos+=40;
+    var placaIt=normPlaca(it.plate||it.plateMasked);
+    if(placaAlvo && placaIt && (placaIt===placaAlvo ||
+       placaAlvo.indexOf(placaIt)===0 || placaIt.indexOf(placaAlvo)===0))
+      pontos+=30;
+    if(item.stage && String(it.stage||"").toLowerCase()===
+       String(item.stage).toLowerCase()) pontos+=10;
+    if(item.status && String(it.status||"").toLowerCase()===
+       String(item.status).toLowerCase()) pontos+=5;
+    if(item.slot && String(it.slot||"").replace(/^0+/,"")===
+       String(item.slot).replace(/^0+/,"")) pontos+=5;
+    if(pontos>melhorPontos){melhorPontos=pontos;melhor=it;}
+  });
+  return melhorPontos>=100 ? melhor : null;
+}
+async function buscarListaAntiga(extra){
+  var data=await pedir("managerChecklists",
+    Object.assign(authGestor(),{limit:100,offset:0,query:"",search:"",
+      date:"",dateRange:"todas",prestador:"",slot:""},extra||{}),60000);
+  return data;
+}
 async function resolverIds(item){
   if(item.serverChecklistId || item.clientChecklistId) return item;
-  var data = await pedir("managerChecklists",
-    Object.assign(authGestor(), {limit:50, offset:0,
-      query:item.os||"", search:item.os||"", date:"",
-      dateRange:"todas", prestador:"", slot:""}), 60000);
-  var itens = data.checklists || data.items || data.results || [];
-  var achado = null;
-  for(var i=0;i<itens.length;i++){
-    if(String(itens[i].os||"")===String(item.os||"")){
-      if(!achado) achado = itens[i];
-      if(item.stage && String(itens[i].stage||"")===String(item.stage)){
-        achado = itens[i]; break;
-      }
+  var tentativas=[
+    {query:item.os||"",search:item.os||"",os:item.os||""},
+    {os:item.os||""},
+    {query:item.plate||item.plateMasked||"",search:item.plate||item.plateMasked||""},
+    {}
+  ];
+  for(var t=0;t<tentativas.length;t++){
+    if(t===2 && !(item.plate||item.plateMasked)) continue;
+    var offset=0, total=null, achado=null;
+    while(offset<1000){
+      var data=await buscarListaAntiga(
+        Object.assign({},tentativas[t],{offset:offset}));
+      var itens=data.items||data.checklists||data.results||[];
+      achado=casarItem(item,itens);
+      if(achado) break;
+      total=data.total!=null?Number(data.total):null;
+      if(!itens.length || (total!=null && offset+itens.length>=total) ||
+         data.hasMore!==true) break;
+      offset+=itens.length;
+    }
+    if(achado){
+      item.serverChecklistId=achado.serverChecklistId||"";
+      item.clientChecklistId=achado.clientChecklistId||"";
+      if(item.serverChecklistId || item.clientChecklistId) return item;
     }
   }
-  if(achado){
-    item.serverChecklistId = achado.serverChecklistId||"";
-    item.clientChecklistId = achado.clientChecklistId||"";
-  }
-  return item;
+  throw new Error("Não achei esta OS no servidor da empresa. " +
+    "Atualize a lista e tente de novo.");
 }
 function abrirDetalhe(item, origem){
   detalhe = {item:item, fotos:[], avisoFotos:""};
