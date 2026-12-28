@@ -458,7 +458,23 @@ function topo(nome){
 function ligarSair(){
   document.getElementById("btnSair").onclick = function(){ sair(""); };
 }
+
+/* Cache local: mostra a última lista na hora e atualiza por trás,
+ * sem esperar o servidor antigo acordar. */
+function cacheChave(){ return "xecautoCache:"+(sessao&&sessao.companyCode||""); }
+function salvarCache(){
+  try{ localStorage.setItem(cacheChave(), JSON.stringify(
+    {listaOs:listaOs.slice(0,50), funcionarios:funcionarios||[]})); }catch(e){}
+}
+function lerCache(){
+  try{
+    var v=JSON.parse(localStorage.getItem(cacheChave())||"null");
+    if(v){ if(Array.isArray(v.listaOs)&&v.listaOs.length) listaOs=v.listaOs;
+           if(Array.isArray(v.funcionarios)&&v.funcionarios.length) funcionarios=v.funcionarios; }
+  }catch(e){}
+}
 function telaPainel(){
+  lerCache();
   var abas = [["checklists","Checklists"],["base","Veículos na base"],
     ["funcionarios","Funcionários"],["personalizar","Personalizar empresa"]];
   app.innerHTML = topo(sessao.companyName) + '<main>' +
@@ -587,7 +603,7 @@ async function carregarChecklists(mais){
         slot: partes[0] || ""}), 60000);
     var itens = data.checklists || data.items || data.results || data.os || [];
     if(!Array.isArray(itens)) itens = [];
-    listaOs = mais ? listaOs.concat(itens) : itens;
+    listaOs = mais ? listaOs.concat(itens) : itens; salvarCache();
     listaOsTotal = data.total!=null ? Number(data.total)
       : data.totalCount!=null ? Number(data.totalCount) : null;
     listaOsMais = data.hasMore===true ||
@@ -595,7 +611,7 @@ async function carregarChecklists(mais){
   }catch(e){
     if(tratarErro(e)) return;
     listaOsErro = erroSimples(e);
-    if(!mais) listaOs = [];
+    if(!mais && !listaOs.length) listaOs = [];
   }finally{
     listaOsCarregando = false;
     if(sessao && aba==="checklists" && !detalhe) desenharAba();
@@ -696,7 +712,7 @@ async function carregarFuncionarios(){
   funcCarregando = true; funcErro = "";
   try{
     var data = await pedir("listEmployees", authGestor(), 60000);
-    funcionarios = Array.isArray(data.employees) ? data.employees : [];
+    funcionarios = Array.isArray(data.employees) ? data.employees : []; salvarCache();
   }catch(e){
     if(tratarErro(e)) return;
     funcErro = erroSimples(e);
