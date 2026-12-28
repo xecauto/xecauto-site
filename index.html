@@ -208,15 +208,20 @@ function authGestor(){
   return {companyCode:sessao.companyCode, baseCode:sessao.baseCode||sessao.companyCode,
     managerToken:sessao.token, authRole:"manager", authToken:sessao.token};
 }
+var manterConectado = true;
 function salvarSessao(){
   try{
-    if(sessao) sessionStorage.setItem(SESS_KEY, JSON.stringify(sessao));
-    else sessionStorage.removeItem(SESS_KEY);
+    sessionStorage.removeItem(SESS_KEY);
+    localStorage.removeItem(SESS_KEY);
+    if(sessao){
+      var store = manterConectado ? localStorage : sessionStorage;
+      store.setItem(SESS_KEY, JSON.stringify(sessao));
+    }
   }catch(e){}
 }
 function lerSessao(){
   try{
-    var v = JSON.parse(sessionStorage.getItem(SESS_KEY)||"null");
+    var v = JSON.parse(localStorage.getItem(SESS_KEY)||sessionStorage.getItem(SESS_KEY)||"null");
     if(v && ((v.kind==="gestor" && v.token && v.companyCode) ||
              (v.kind==="dono" && v.ownerToken))) return v;
   }catch(e){}
@@ -248,7 +253,9 @@ function telaEntrada(aviso){
         'autocomplete="username" autocapitalize="none">' +
       '<input id="campoSenha" type="password" placeholder="Senha" ' +
         'autocomplete="current-password">' +
-      '<button class="bigbtn" id="btnEntrar" type="submit">ENTRAR</button>' +
+      '<label style="display:flex;align-items:center;gap:10px;justify-content:center;margin:4px 0 12px;cursor:pointer">' +
+    '<input id="manterConectado" type="checkbox" checked style="width:22px;height:22px"> Manter-me conectado</label>' +
+    '<button class="bigbtn" id="btnEntrar" type="submit">ENTRAR</button>' +
       '<div class="centro"><button type="button" class="linkbtn" ' +
         'id="btnEsqueci">Esqueci a senha</button></div>' +
     '</form>' +
@@ -378,6 +385,7 @@ function telaEntrada(aviso){
   document.getElementById("formEntrar").onsubmit = async function(ev){
     ev.preventDefault();
     var senha = document.getElementById("campoSenha").value;
+  manterConectado = document.getElementById("manterConectado").checked;
     var btn = document.getElementById("btnEntrar");
     mostrarErro(""); mostrarOk("");
     if(!senha){ mostrarErro("Digite a senha."); return; }
