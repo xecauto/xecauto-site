@@ -755,7 +755,9 @@ async function carregarFuncionarios(){
     var data = null;
     try{ data = await pedirSupabase("listEmployees"); }catch(e){ data = null; }
     if(!data) data = await pedir("listEmployees", authGestor(), 60000);
-    funcionarios = Array.isArray(data.employees) ? data.employees : []; salvarCache();
+    funcionarios = Array.isArray(data.employees) ? data.employees : [];
+    var vistos={}; funcionarios=funcionarios.filter(function(f){var k=String(f.slot||f.vaga||f.id||f.name); if(vistos[k])return false; vistos[k]=1; return true;});
+    salvarCache();
   }catch(e){
     if(tratarErro(e)) return;
     funcErro = erroSimples(e);
