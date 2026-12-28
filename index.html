@@ -589,13 +589,36 @@ function desenharChecklists(c){
   if(mais) mais.onclick = function(){ carregarChecklists(true); };
   ligarCartoes("checklists", listaOs);
 }
+
+/* Banco novo (Supabase): leitura rapida da lista e dos funcionarios.
+ * Se falhar por qualquer motivo, volta ao servidor antigo. */
+var SUPABASE_API = "https://nhqzxkifpilcxfivhekp.supabase.co/functions/v1/api";
+async function pedirSupabase(action){
+  var ctrl = new AbortController();
+  var timer = setTimeout(function(){ ctrl.abort(); }, 8000);
+  try{
+    var r = await fetch(SUPABASE_API, {method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:action, companyCode:sessao.companyCode,
+        managerToken:sessao.token}), signal:ctrl.signal});
+    var data = await r.json();
+    if(!r.ok || !data.ok) throw new Error(data.error || "supabase");
+    return data;
+  } finally { clearTimeout(timer); }
+}
 async function carregarChecklists(mais){
   if(!sessao || sessao.kind!=="gestor" || listaOsCarregando) return;
   listaOsCarregando = true; listaOsErro = "";
   if(aba==="checklists" && !detalhe) desenharAba();
   try{
     var partes = filtroPrestador.split("|");
-    var data = await pedir("managerChecklists",
+    var data = null;
+    if(!mais && filtroData==="todas" && !filtroPrestador){
+      try{ data = await pedirSupabase("managerChecklists");
+        (data.items||[]).forEach(function(it){ it.createdAt = it.updatedAt; });
+      }catch(e){ data = null; }
+    }
+    if(!data) data = await pedir("managerChecklists",
       Object.assign(authGestor(), {
         limit:50, offset: mais ? listaOs.length : 0,
         query:"", search:"", date:"", dateRange:filtroData,
@@ -711,7 +734,9 @@ async function carregarFuncionarios(){
   if(!sessao || sessao.kind!=="gestor" || funcCarregando) return;
   funcCarregando = true; funcErro = "";
   try{
-    var data = await pedir("listEmployees", authGestor(), 60000);
+    var data = null;
+    try{ data = await pedirSupabase("listEmployees"); }catch(e){ data = null; }
+    if(!data) data = await pedir("listEmployees", authGestor(), 60000);
     funcionarios = Array.isArray(data.employees) ? data.employees : []; salvarCache();
   }catch(e){
     if(tratarErro(e)) return;
