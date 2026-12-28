@@ -131,6 +131,7 @@ var filtroPrestador = "";   /* "vaga|nome" */
 var listaOs = [], listaOsTotal = null, listaOsMais = false, listaOsErro = "", listaOsCarregando = false;
 var baseVeiculos = null, baseErro = "";
 var funcionarios = null, funcErro = "", funcCarregando = false, verHistoricoFunc = false;
+var vagaAberta = null, abrindoVaga = false;
 var detalhe = null, detalheErro = "", detalheCarregando = false, detalheVolta = "checklists";
 var contasDono = null, contasErro = "", contasCarregando = false, buscaDono = "";
 var perfil = null, perfilErro = "", perfilMsg = "", perfilCarregando = false,
@@ -232,7 +233,7 @@ function sair(aviso){
     pedir("ownerLogout",{ownerToken:sessao.ownerToken},15000).catch(function(){});
   sessao = null; salvarSessao();
   aba="checklists"; detalhe=null; listaOs=[]; baseVeiculos=null;
-  funcionarios=null; contasDono=null; perfil=null;
+  funcionarios=null; contasDono=null; perfil=null; vagaAberta=null;
   telaEntrada(aviso||"");
 }
 function tratarErro(e, onde){
@@ -699,6 +700,17 @@ function desenharFuncionarios(c){
   var desligados = lista.filter(function(f){ return f.active===false; });
   var mostrar = verHistoricoFunc ? desligados : ativos;
   c.innerHTML =
+    (verHistoricoFunc ? '' :
+      '<button type="button" class="bigbtn" id="btnAbrirVaga" style="margin:0 0 14px"' +
+      (abrindoVaga ? ' disabled' : '') + '>' +
+      (abrindoVaga ? "ABRINDO VAGA..." : "ABRIR VAGA") + '</button>') +
+    (vagaAberta && !verHistoricoFunc ?
+      '<div class="card"><p>Código da base: <b>'+esc(vagaAberta.baseCode)+'</b></p>' +
+      '<p style="font-size:34px;letter-spacing:3px;text-align:center;margin:10px 0"><b>'+
+      esc(vagaAberta.activationCode)+'</b></p>' +
+      '<button type="button" class="bigbtn" id="btnCopiarVaga">COPIAR CÓDIGO</button>' +
+      '<p class="small">Mande o código da base e esse código pro prestador. ' +
+      'Ele só some quando for usado.</p></div>' : '') +
     '<div class="linha-botoes" style="margin:0 0 14px">' +
     '<button type="button" class="btn" id="btnAtualizarFunc">' +
     (funcCarregando ? "Carregando..." : "Atualizar") + '</button></div>' +
@@ -729,6 +741,19 @@ function desenharFuncionarios(c){
     '<div class="centro" style="margin-top:18px"><button type="button" class="linkbtn" id="btnHistoricoFunc">'+
     (verHistoricoFunc ? "Voltar para funcionários" : "Histórico")+'</button></div>';
   document.getElementById("btnAtualizarFunc").onclick = carregarFuncionarios;
+  var btnAbrir = document.getElementById("btnAbrirVaga");
+  if(btnAbrir) btnAbrir.onclick = abrirVaga;
+  var btnCopiar = document.getElementById("btnCopiarVaga");
+  if(btnCopiar) btnCopiar.onclick = async function(){
+    var texto = "Código da base: " + vagaAberta.baseCode +
+      "\nCódigo do convite: " + vagaAberta.activationCode;
+    try{
+      await navigator.clipboard.writeText(texto);
+      btnCopiar.textContent = "COPIADO";
+    }catch(e){
+      alert(texto);
+    }
+  };
   document.getElementById("btnHistoricoFunc").onclick = function(){
     verHistoricoFunc = !verHistoricoFunc; desenharAba();
   };
@@ -748,6 +773,52 @@ function desenharFuncionarios(c){
       }
     };
   });
+}
+async function abrirVaga(){
+  if(abrindoVaga) return;
+  abrindoVaga = true; funcErro = ""; desenharAba();
+  try{
+    /* Empresa sozinha que passa a ter funcionarios marca isso
+       antes, igual ao aplicativo, senao o servidor recusa. */
+    await pedir("updateCompanyProfile",
+      Object.assign(authGestor(), {hasEmployees:true}), 60000);
+    /* Mesmo pedido repetido (resposta perdida) nao cria vaga
+       orfa: clientRequestId estavel ate o convite sair. */
+    var reqId = "";
+    try{ reqId = sessionStorage.getItem("xecautoConvitePendente") || ""; }catch(e){}
+    if(!reqId){
+      reqId = "convite-" + Date.now() + "-" +
+        Math.random().toString(36).slice(2, 10);
+      try{ sessionStorage.setItem("xecautoConvitePendente", reqId); }catch(e){}
+    }
+    var data = await pedir("createEmployeeInvite",
+      Object.assign(authGestor(), {clientRequestId:reqId}), 60000);
+    try{ sessionStorage.removeItem("xecautoConvitePendente"); }catch(e){}
+    var st = String(data.inviteStatus || "aguardando").toLowerCase();
+    if(data.duplicate && st !== "aguardando"){
+      vagaAberta = null;
+      funcErro = st === "ativo"
+        ? "Esse convite já foi aceito: o funcionário já entrou. Não gerei vaga nova."
+        : "Esse convite já não vale. Toque em ABRIR VAGA de novo para um convite novo.";
+    }else if(!data.activationCode){
+      vagaAberta = null;
+      funcErro = "O servidor não devolveu o código do convite. Tente de novo.";
+    }else{
+      vagaAberta = {
+        baseCode: data.baseCode || data.companyCode ||
+          sessao.baseCode || sessao.companyCode,
+        activationCode: data.activationCode,
+        slot: data.slot || ""
+      };
+    }
+    funcionarios = null;
+    await carregarFuncionarios();
+  }catch(e){
+    if(!tratarErro(e)) funcErro = "Não consegui abrir a vaga: " + erroSimples(e);
+  }finally{
+    abrindoVaga = false;
+    if(sessao && !detalhe && aba === "funcionarios") desenharAba();
+  }
 }
 async function carregarFuncionarios(){
   if(!sessao || sessao.kind!=="gestor" || funcCarregando) return;
