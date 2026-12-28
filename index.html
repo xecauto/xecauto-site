@@ -103,7 +103,7 @@ border-radius:12px}
 .swatches{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
 .swatch{width:46px;height:46px;border-radius:12px;border:2px solid var(--line);padding:0}
 .swatch.sel{border-color:#fff;box-shadow:0 0 0 2px #fff}
-input[type=color]{height:56px;padding:6px;cursor:pointer}
+input[type=color]{width:76px;height:76px;padding:0;border-radius:50%;cursor:pointer;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);border:3px solid #fff}input[type=color]::-webkit-color-swatch-wrapper{padding:6px}input[type=color]::-webkit-color-swatch{border:none;border-radius:50%}
 .checkLine{display:flex;align-items:center;gap:10px;color:var(--text);
 font-size:17px;margin:18px 0;cursor:pointer}
 .checkLine input{width:24px;height:24px;padding:0;accent-color:var(--red)}
@@ -130,7 +130,7 @@ var filtroData = "todas";
 var filtroPrestador = "";   /* "vaga|nome" */
 var listaOs = [], listaOsTotal = null, listaOsMais = false, listaOsErro = "", listaOsCarregando = false;
 var baseVeiculos = null, baseErro = "";
-var funcionarios = null, funcErro = "", funcCarregando = false;
+var funcionarios = null, funcErro = "", funcCarregando = false, verHistoricoFunc = false;
 var detalhe = null, detalheErro = "", detalheCarregando = false, detalheVolta = "checklists";
 var contasDono = null, contasErro = "", contasCarregando = false, buscaDono = "";
 var perfil = null, perfilErro = "", perfilMsg = "", perfilCarregando = false,
@@ -254,8 +254,8 @@ function telaEntrada(aviso){
       '<input id="campoSenha" type="password" placeholder="Senha" ' +
         'autocomplete="current-password">' +
       '<label style="display:flex;align-items:center;gap:10px;justify-content:center;margin:4px 0 12px;cursor:pointer">' +
-    '<input id="manterConectado" type="checkbox" checked style="width:22px;height:22px"> Manter-me conectado</label>' +
-    '<button class="bigbtn" id="btnEntrar" type="submit">ENTRAR</button>' +
+        '<input id="manterConectado" type="checkbox" checked style="width:22px;height:22px"> Manter-me conectado</label>' +
+      '<button class="bigbtn" id="btnEntrar" type="submit">ENTRAR</button>' +
       '<div class="centro"><button type="button" class="linkbtn" ' +
         'id="btnEsqueci">Esqueci a senha</button></div>' +
     '</form>' +
@@ -355,7 +355,8 @@ function telaEntrada(aviso){
     btnCriar.parentNode.hidden = true;
     document.getElementById("boxCadastro").hidden = false;
     if(window.grecaptcha && !window._cadCaptchaId){
-      window._cadCaptchaId = grecaptcha.render("cadCaptcha", {sitekey:"6Lckl1IuAAAAAMadzw9ZUqu4PzzZOHG-NNdCfL4W"});
+      window._cadCaptchaId = grecaptcha.render("cadCaptcha",
+        {sitekey:"6Lckl1IuAAAAAMadzw9ZUqu4PzzZOHG-NNdCfL4W"});
     }
     document.getElementById("cadNome").focus();
   };
@@ -367,14 +368,21 @@ function telaEntrada(aviso){
     var tel = document.getElementById("cadTelefone").value.trim();
     var senha = document.getElementById("cadSenha").value;
     if(!nome){ alert("Informe o nome da empresa."); return; }
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ alert("Confira o e-mail."); return; }
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ alert("Confira o e-mail."); return; }
     if(cnpj.length!==14){ alert("Confira o CNPJ, são 14 números."); return; }
     if(senha.length<6){ alert("Crie uma senha com pelo menos 6 caracteres."); return; }
     var btn = ev.currentTarget; btn.disabled = true; btn.textContent = "CRIANDO...";
     try{
-      await pedir("registerAccount", {accountType:"company", name:nome, companyName:nome, email:email, cnpj:cnpj, document:cnpj, phone:tel, password:senha, webPanel:true, recaptchaToken:(window.grecaptcha&&window._cadCaptchaId!==undefined?grecaptcha.getResponse(window._cadCaptchaId):"")}, 30000);
-      var data = await pedir("loginAccount", {email:email, password:senha, webPanel:true, deviceLabel:"Painel no site"}, 30000);
-      sessao = {kind:"gestor", token:data.managerToken, companyCode:data.companyCode||data.baseCode, baseCode:data.baseCode||data.companyCode, companyName:data.companyName||nome};
+      await pedir("registerAccount", {accountType:"company", name:nome,
+        companyName:nome, email:email, cnpj:cnpj, document:cnpj,
+        phone:tel, password:senha, webPanel:true, recaptchaToken:(window.grecaptcha&&window._cadCaptchaId!==undefined?grecaptcha.getResponse(window._cadCaptchaId):"")}, 30000);
+      var data = await pedir("loginAccount",
+        {email:email, password:senha, webPanel:true,
+         deviceLabel:"Painel no site"}, 30000);
+      sessao = {kind:"gestor", token:data.managerToken,
+        companyCode:data.companyCode||data.baseCode,
+        baseCode:data.baseCode||data.companyCode,
+        companyName:data.companyName||nome};
       salvarSessao(); aba = "checklists"; detalhe = null;
       telaPainel(); carregarFuncionarios(); carregarChecklists(false);
     }catch(e){
@@ -382,10 +390,11 @@ function telaEntrada(aviso){
       btn.disabled = false; btn.textContent = "CRIAR CONTA";
     }
   };
+
   document.getElementById("formEntrar").onsubmit = async function(ev){
     ev.preventDefault();
     var senha = document.getElementById("campoSenha").value;
-  manterConectado = document.getElementById("manterConectado").checked;
+    manterConectado = document.getElementById("manterConectado").checked;
     var btn = document.getElementById("btnEntrar");
     mostrarErro(""); mostrarOk("");
     if(!senha){ mostrarErro("Digite a senha."); return; }
@@ -628,13 +637,17 @@ function desatualizado(f){
 }
 function desenharFuncionarios(c){
   var lista = funcionarios || [];
+  var ativos = lista.filter(function(f){ return f.active!==false; });
+  var desligados = lista.filter(function(f){ return f.active===false; });
+  var mostrar = verHistoricoFunc ? desligados : ativos;
   c.innerHTML =
     '<div class="linha-botoes" style="margin:0 0 14px">' +
     '<button type="button" class="btn" id="btnAtualizarFunc">' +
     (funcCarregando ? "Carregando..." : "Atualizar") + '</button></div>' +
     (funcErro ? '<p class="alert">'+esc(funcErro)+'</p>' : '') +
+    (verHistoricoFunc ? '<h1>Histórico de funcionários desligados</h1>' : '') +
     (funcionarios===null ? '<div class="card"><p class="small">Carregando...</p></div>'
-      : lista.length ? lista.map(function(f){
+      : mostrar.length ? mostrar.map(function(f){
           var versao = f.appVersion || f.version || "";
           var sit = f.active===false ? "Desligado"
             : String(f.inviteStatus||"")==="aguardando" ? "Aguardando entrar" : "Ativo";
@@ -646,10 +659,37 @@ function desenharFuncionarios(c){
             '<div class="row"><span>Situação</span><b>'+esc(sit)+'</b></div>' +
             '<div class="row"><span>Versão do aplicativo</span><b>'+
               esc(versao || "—")+'</b></div>' +
+            (f.active!==false ?
+              '<div class="linha-botoes"><button type="button" class="btn" data-desligar="'+
+              esc(f.employeeId||"")+'" data-slot="'+esc(f.slot||"")+
+              '" data-nome="'+esc(f.name||"")+'">Desligar e arquivar</button></div>' : '') +
           '</div>';
         }).join("")
-      : '<div class="card"><p class="small">Nenhum funcionário cadastrado.</p></div>');
+      : '<div class="card"><p class="small">'+
+        (verHistoricoFunc ? "Nenhum funcionário desligado ainda."
+          : "Nenhum funcionário cadastrado.")+'</p></div>') +
+    '<div class="centro" style="margin-top:18px"><button type="button" class="linkbtn" id="btnHistoricoFunc">'+
+    (verHistoricoFunc ? "Voltar para funcionários" : "Histórico")+'</button></div>';
   document.getElementById("btnAtualizarFunc").onclick = carregarFuncionarios;
+  document.getElementById("btnHistoricoFunc").onclick = function(){
+    verHistoricoFunc = !verHistoricoFunc; desenharAba();
+  };
+  c.querySelectorAll("[data-desligar]").forEach(function(b){
+    b.onclick = async function(){
+      if(!confirm("Desligar "+(b.dataset.nome||"este funcionário")+
+        " e mandar para o histórico? Ele perde o acesso e a vaga fica livre."))
+        return;
+      b.disabled = true; b.textContent = "Desligando...";
+      try{
+        await pedir("revokeEmployee", Object.assign(authGestor(), {
+          employeeId:b.dataset.desligar, slot:b.dataset.slot}), 60000);
+        funcionarios = null; await carregarFuncionarios();
+      }catch(e){
+        if(!tratarErro(e)) alert("Não consegui desligar: " + erroSimples(e));
+        desenharAba();
+      }
+    };
+  });
 }
 async function carregarFuncionarios(){
   if(!sessao || sessao.kind!=="gestor" || funcCarregando) return;
@@ -827,7 +867,7 @@ function desenharPersonalizar(c){
         (perfil.color.toLowerCase()===cor?" sel":"")+'" data-cor="'+cor+
         '" style="background:'+cor+'" aria-label="Cor '+cor+'"></button>';
     }).join("") + '</div>' +
-    '<input type="color" id="pfCor" value="'+esc(perfil.color)+'">' +
+    '<div style="display:flex;align-items:center;gap:14px"><input type="color" id="pfCor" value="'+esc(perfil.color)+'"><span class="small">Toque no disco para escolher qualquer cor</span></div>' +
     '<label class="checkLine"><input type="checkbox" id="pfFuncionarios"'+
       (perfil.hasEmployees?" checked":"")+'> Tenho funcionários</label>' +
     '<button type="button" class="bigbtn" id="pfSalvar"'+
@@ -1069,6 +1109,7 @@ function desenharDetalhe(c){
       fotosHtml +
       '<div class="linha-botoes">' +
         '<button type="button" class="bigbtn" id="btnPdf">BAIXAR PDF</button>' +
+        '<button type="button" class="btn" id="btnApagarOs">Apagar checklist</button>' +
       '</div>' +
     '</div>';
   document.getElementById("btnVoltar").onclick = function(){
@@ -1084,6 +1125,23 @@ function desenharDetalhe(c){
       document.body.appendChild(ov);
     };
   });
+  document.getElementById("btnApagarOs").onclick = async function(ev){
+    if(!confirm("Você realmente deseja fazer isso? Isso será irreversível"))
+      return;
+    var btn = ev.currentTarget;
+    btn.disabled = true; btn.textContent = "Apagando...";
+    try{
+      await pedir("managerDeleteChecklist", Object.assign(authGestor(), {
+        serverChecklistId:item.serverChecklistId||"",
+        clientChecklistId:item.clientChecklistId||"",
+        os:item.os||""}), 60000);
+      detalhe = null; aba = "checklists"; listaOs = [];
+      telaPainel(); carregarChecklists(false);
+    }catch(e){
+      if(!tratarErro(e)) alert("Não consegui apagar: " + erroSimples(e));
+      btn.disabled = false; btn.textContent = "Apagar checklist";
+    }
+  };
   document.getElementById("btnPdf").onclick = async function(ev){
     var btn = ev.currentTarget;
     btn.disabled = true; btn.textContent = "BAIXANDO...";
