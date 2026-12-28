@@ -488,7 +488,7 @@ function lerCache(){
   try{
     var v=JSON.parse(localStorage.getItem(cacheChave())||"null");
     if(v){ if(Array.isArray(v.listaOs)&&v.listaOs.length) listaOs=v.listaOs;
-           if(Array.isArray(v.funcionarios)&&v.funcionarios.length) funcionarios=v.funcionarios; }
+           if(Array.isArray(v.funcionarios)&&v.funcionarios.length){var vv={}; funcionarios=v.funcionarios.filter(function(f){var k=String(f.slot||f.vaga||f.id||f.name); if(vv[k])return false; vv[k]=1; return true;});} }
   }catch(e){}
 }
 function telaPainel(){
