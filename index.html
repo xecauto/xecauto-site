@@ -220,11 +220,15 @@ function salvarSessao(){
     }
   }catch(e){}
 }
+var sessaoDescartada = false;
 function lerSessao(){
   try{
     var v = JSON.parse(localStorage.getItem(SESS_KEY)||sessionStorage.getItem(SESS_KEY)||"null");
-    if(v && ((v.kind==="gestor" && v.token && v.companyCode) ||
-             (v.kind==="dono" && v.ownerToken))) return v;
+    if(v && v.kind==="dono" && v.ownerToken) return v;
+    if(v && v.kind==="gestor" && v.token && v.companyCode){
+      if(v.fonteToken==="antigo") return v;
+      sessaoDescartada = true;
+    }
   }catch(e){}
   return null;
 }
@@ -243,19 +247,6 @@ function tratarErro(e, onde){
 
 /* ================= entrada ================= */
 
-async function loginSupabase(payload){
-  var ctrl = new AbortController();
-  var timer = setTimeout(function(){ ctrl.abort(); }, 8000);
-  try{
-    var r = await fetch("https://nhqzxkifpilcxfivhekp.supabase.co/functions/v1/api",
-      {method:"POST", headers:{"Content-Type":"application/json"},
-       body:JSON.stringify(Object.assign({action:"loginAccount"}, payload)),
-       signal:ctrl.signal});
-    var data = await r.json();
-    if(!r.ok || !data.ok || !data.managerToken) throw new Error("supabase");
-    return data;
-  } finally { clearTimeout(timer); }
-}
 function telaEntrada(aviso){
   app.innerHTML =
   '<div class="entrada">' +
@@ -395,7 +386,7 @@ function telaEntrada(aviso){
       var data = await pedir("loginAccount",
         {email:email, password:senha, webPanel:true,
          deviceLabel:"Painel no site"}, 30000);
-      sessao = {kind:"gestor", token:data.managerToken,
+      sessao = {kind:"gestor", token:data.managerToken, fonteToken:"antigo",
         companyCode:data.companyCode||data.baseCode,
         baseCode:data.baseCode||data.companyCode,
         companyName:data.companyName||nome};
@@ -429,11 +420,12 @@ function telaEntrada(aviso){
         payload = {baseCode:id.toUpperCase(), password:senha, webPanel:true};
       }
       payload.deviceLabel = "Painel no site";
-      var data = null;
-      if(String(payload.email||"").toLowerCase()!=="suporte.xecauto@gmail.com"){
-        try{ data = await loginSupabase(payload); }catch(e){ data = null; }
-      }
-      if(!data) data = await pedir("loginAccount", payload, 30000);
+      /* Login sempre pelo servidor antigo: PDF, detalhe, perfil e
+         vaga ainda moram la, e o token do banco novo nao vale la
+         (derrubava a sessao no BAIXAR PDF). O servidor antigo copia
+         o hash deste token pro banco novo, entao as listas rapidas
+         do Supabase continuam funcionando com o mesmo token. */
+      var data = await pedir("loginAccount", payload, 30000);
       /* Dono entra como os outros: servidor reconhece a conta
          dele no login comum e devolve kind:"dono". */
       if(data.kind === "dono" && data.ownerToken){
@@ -449,7 +441,7 @@ function telaEntrada(aviso){
       }
       if(!data.managerToken || !(data.companyCode||data.baseCode))
         throw new Error("Não consegui abrir o painel desta conta.");
-      sessao = {kind:"gestor", token:data.managerToken,
+      sessao = {kind:"gestor", token:data.managerToken, fonteToken:"antigo",
         companyCode:data.companyCode||data.baseCode,
         baseCode:data.baseCode||data.companyCode,
         companyName:data.companyName||data.companyCode||data.baseCode};
@@ -1440,7 +1432,8 @@ else if(sessao){
   carregarFuncionarios();
   carregarChecklists(false);
 }else{
-  telaEntrada("");
+  telaEntrada(sessaoDescartada
+    ? "Entre de novo para continuar. Foi uma correção no acesso." : "");
 }
 </script>
 </body>
