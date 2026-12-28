@@ -608,14 +608,15 @@ function desenharChecklists(c){
 /* Banco novo (Supabase): leitura rapida da lista e dos funcionarios.
  * Se falhar por qualquer motivo, volta ao servidor antigo. */
 var SUPABASE_API = "https://nhqzxkifpilcxfivhekp.supabase.co/functions/v1/api";
-async function pedirSupabase(action){
+async function pedirSupabase(action, extra){
   var ctrl = new AbortController();
   var timer = setTimeout(function(){ ctrl.abort(); }, 8000);
   try{
     var r = await fetch(SUPABASE_API, {method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({action:action, companyCode:sessao.companyCode,
-        managerToken:sessao.token}), signal:ctrl.signal});
+      body:JSON.stringify(Object.assign({action:action,
+        companyCode:sessao.companyCode, managerToken:sessao.token},
+        extra||{})), signal:ctrl.signal});
     var data = await r.json();
     if(!r.ok || !data.ok) throw new Error(data.error || "supabase");
     return data;
@@ -672,10 +673,20 @@ async function carregarBase(){
   baseErro = "";
   if(baseVeiculos===null && aba==="base" && !detalhe) desenharAba();
   try{
-    var data = await pedir("managerStatus", authGestor(), 60000);
-    baseVeiculos = Array.isArray(data.baseVehicles) ? data.baseVehicles : [];
-    if(data.company && data.company.companyName)
-      sessao.companyName = data.company.companyName;
+    var data = null;
+    try{ data = await pedirSupabase("managerChecklists"); }catch(e){ data=null; }
+    if(data){
+      baseVeiculos = (data.items||[]).filter(function(it){
+        return String(it.destination||"").toLowerCase().indexOf("base")>=0 &&
+          String(it.status||"").toLowerCase().indexOf("entreg")<0;
+      });
+      baseVeiculos.forEach(function(it){ it.createdAt = it.updatedAt; });
+    }else{
+      data = await pedir("managerStatus", authGestor(), 60000);
+      baseVeiculos = Array.isArray(data.baseVehicles) ? data.baseVehicles : [];
+      if(data.company && data.company.companyName)
+        sessao.companyName = data.company.companyName;
+    }
   }catch(e){
     if(tratarErro(e)) return;
     baseErro = erroSimples(e);
@@ -849,11 +860,17 @@ async function carregarPerfil(){
   perfilCarregando = true; perfilErro = "";
   if(aba==="personalizar" && !detalhe) desenharAba();
   try{
-    var data = await pedir("managerStatus", authGestor(), 60000);
-    var pr = data.companyProfile || {};
+    var data = null, pr = null;
+    try{ data = await pedirSupabase("companyProfile");
+      if(data.profile && Object.keys(data.profile).length) pr = data.profile;
+    }catch(e){ data=null; }
+    if(!pr){
+      data = await pedir("managerStatus", authGestor(), 60000);
+      pr = data.companyProfile || {};
+    }
     perfil = perfilVazio();
     perfil.name = pr.name || pr.companyName ||
-      (data.company && data.company.companyName) || sessao.companyName || "";
+      (data.company && data.company.companyName) || data.companyName || sessao.companyName || "";
     perfil.cnpj = pr.cnpj || "";
     perfil.address = pr.address || "";
     perfil.phone = pr.phone || "";
