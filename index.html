@@ -488,7 +488,7 @@ function lerCache(){
   try{
     var v=JSON.parse(localStorage.getItem(cacheChave())||"null");
     if(v){ if(Array.isArray(v.listaOs)&&v.listaOs.length) listaOs=v.listaOs;
-           if(Array.isArray(v.funcionarios)&&v.funcionarios.length){var vv={}; funcionarios=v.funcionarios.filter(function(f){var k=String(f.slot||f.vaga||f.id||f.name); if(vv[k])return false; vv[k]=1; return true;});} }
+           if(Array.isArray(v.funcionarios)&&v.funcionarios.length){var vv={}; funcionarios=v.funcionarios.filter(function(f){var k=String(parseInt(f.slot||f.vaga,10)||f.id||f.name); if(vv[k])return false; vv[k]=1; return true;});} }
   }catch(e){}
 }
 function telaPainel(){
@@ -756,7 +756,7 @@ async function carregarFuncionarios(){
     try{ data = await pedirSupabase("listEmployees"); }catch(e){ data = null; }
     if(!data) data = await pedir("listEmployees", authGestor(), 60000);
     funcionarios = Array.isArray(data.employees) ? data.employees : [];
-    var vistos={}; funcionarios=funcionarios.filter(function(f){var k=String(f.slot||f.vaga||f.id||f.name); if(vistos[k])return false; vistos[k]=1; return true;});
+    var vistos={}; funcionarios=funcionarios.filter(function(f){var k=String(parseInt(f.slot||f.vaga,10)||f.id||f.name); if(vistos[k])return false; vistos[k]=1; return true;});
     salvarCache();
   }catch(e){
     if(tratarErro(e)) return;
