@@ -1191,17 +1191,43 @@ async function salvarPerfil(){
 }
 
 /* ================= detalhe do checklist ================= */
+/* Lista do banco novo vem sem serverChecklistId/clientChecklistId.
+ * Detalhe, PDF e apagar rodam no servidor antigo, que so procura
+ * por esses ids. Sem id, resolve pela OS na lista antiga antes. */
+async function resolverIds(item){
+  if(item.serverChecklistId || item.clientChecklistId) return item;
+  var data = await pedir("managerChecklists",
+    Object.assign(authGestor(), {limit:50, offset:0,
+      query:item.os||"", search:item.os||"", date:"",
+      dateRange:"todas", prestador:"", slot:""}), 60000);
+  var itens = data.checklists || data.items || data.results || [];
+  var achado = null;
+  for(var i=0;i<itens.length;i++){
+    if(String(itens[i].os||"")===String(item.os||"")){
+      if(!achado) achado = itens[i];
+      if(item.stage && String(itens[i].stage||"")===String(item.stage)){
+        achado = itens[i]; break;
+      }
+    }
+  }
+  if(achado){
+    item.serverChecklistId = achado.serverChecklistId||"";
+    item.clientChecklistId = achado.clientChecklistId||"";
+  }
+  return item;
+}
 function abrirDetalhe(item, origem){
   detalhe = {item:item, fotos:[], avisoFotos:""};
   detalheVolta = origem || aba;
   detalheErro = ""; detalheCarregando = true;
   desenharAba();
   window.scrollTo(0,0);
-  pedir("managerChecklistDetail",
+  resolverIds(item).then(function(){ return pedir("managerChecklistDetail",
     Object.assign(authGestor(), {
       serverChecklistId:item.serverChecklistId||"",
       id:item.serverChecklistId||"",
-      clientChecklistId:item.clientChecklistId||""}), 90000)
+      os:item.os||"",
+      clientChecklistId:item.clientChecklistId||""}), 90000); })
   .then(function(data){
     var det = data.item || data.detail || {};
     detalhe.item = Object.assign({}, item, det);
@@ -1288,6 +1314,7 @@ function desenharDetalhe(c){
     var btn = ev.currentTarget;
     btn.disabled = true; btn.textContent = "Apagando...";
     try{
+      await resolverIds(item);
       await pedir("managerDeleteChecklist", Object.assign(authGestor(), {
         serverChecklistId:item.serverChecklistId||"",
         clientChecklistId:item.clientChecklistId||"",
@@ -1303,10 +1330,12 @@ function desenharDetalhe(c){
     var btn = ev.currentTarget;
     btn.disabled = true; btn.textContent = "BAIXANDO...";
     try{
+      await resolverIds(item);
       var data = await pedir("managerChecklistPdf",
         Object.assign(authGestor(), {
           serverChecklistId:item.serverChecklistId||"",
           id:item.serverChecklistId||"",
+          os:item.os||"",
           clientChecklistId:item.clientChecklistId||""}), 90000);
       var b64 = data.pdfBase64 || data.base64 ||
         (data.pdf && data.pdf.base64) || "";
