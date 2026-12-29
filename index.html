@@ -1566,6 +1566,8 @@ function desenharContas(){
           var oss = a.osCount!=null ? a.osCount
             : a.checklistsCount!=null ? a.checklistsCount
             : a.checklists!=null ? a.checklists : "—";
+          var expiracao = Math.max(Date.parse(a.trialEndsAt||"")||0,
+            Date.parse(a.paidUntil||"")||0);
           return '<div class="card">' +
             '<span style="font-size:19px;font-weight:800">'+
               esc(a.companyName || a.companyCode || "Sem nome")+'</span>' +
@@ -1576,10 +1578,8 @@ function desenharContas(){
             '<div class="row"><span>Tipo</span><b>'+tipo+'</b></div>' +
             '<div class="row"><span>Situação</span><b>'+
               esc(ehPrestador ? (a.active===false ? "Suspensa" : "Ativa") : situacaoConta(a))+'</b></div>' +
-            (!ehPrestador && a.trialEndsAt ? '<div class="row"><span>Teste até</span><b>'+
-              esc(fmtDia(a.trialEndsAt))+'</b></div>' : '') +
-            (!ehPrestador && a.paidUntil ? '<div class="row"><span>Liberada até</span><b>'+
-              esc(fmtDia(a.paidUntil))+'</b></div>' : '') +
+            (!ehPrestador ? '<div class="row"><span>Expiração</span><b>'+
+              esc(expiracao ? fmtDia(expiracao) : "Sem vencimento")+'</b></div>' : '') +
             '<div class="row"><span>Funcionários</span><a href="#" data-dono-funcs="'+
               esc(a.companyCode||a.baseCode||"")+'" style="color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px">'+esc(funcs)+'</a></div>' +
             '<div data-dono-lista-funcs="'+esc(a.companyCode||a.baseCode||"")+'"></div>' +
