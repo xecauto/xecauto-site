@@ -334,16 +334,16 @@ function tratarErro(e, onde){
 
 function telaPlanos(){
   var planos=[
-    {nome:"Individual",mes:"19,90",ano:199,equiv:"16,58",acessos:"1 acesso"},
-    {nome:"Equipe Start",mes:"29,90",ano:299,equiv:"24,92",acessos:"Até 3 acessos"},
-    {nome:"Equipe Pro",mes:"39,90",ano:399,equiv:"33,25",acessos:"Até 5 acessos"},
-    {nome:"Empresarial",mes:"59,90",ano:599,equiv:"49,92",acessos:"Até 10 acessos"},
-    {nome:"Empresarial Plus",mes:"89,90",ano:899,equiv:"74,92",acessos:"Acessos ilimitados"}
+    {nome:"Individual",mes:"9,95",ano:"95,52",equiv:"7,96",acessos:"1 acesso"},
+    {nome:"Equipe Start",mes:"14,95",ano:"143,52",equiv:"11,96",acessos:"Até 3 acessos"},
+    {nome:"Equipe Pro",mes:"19,95",ano:"191,52",equiv:"15,96",acessos:"Até 5 acessos"},
+    {nome:"Empresarial",mes:"29,95",ano:"287,52",equiv:"23,96",acessos:"Até 10 acessos"},
+    {nome:"Empresarial Plus",mes:"44,95",ano:"431,52",equiv:"35,96",acessos:"Acessos ilimitados"}
   ];
   function lista(){
     app.innerHTML='<div class="planos-tela"><div class="planos">'+
     '<img class="logo-p" src="logo.png" alt="Xecauto">'+
-    '<h1>Nossos planos</h1><span class="selo-anual">Anual: até 17% de economia</span>'+
+    '<h1>Nossos planos</h1><span class="selo-anual">Anual: 20% de economia</span>'+
     planos.map(function(p,i){
       return '<button type="button" class="plano-card" data-plano="'+i+'">'+
       '<span class="linha"><b>'+p.nome+'</b><span class="ano">R$ '+p.ano+'/ano</span></span>'+
@@ -360,7 +360,7 @@ function telaPlanos(){
     window.scrollTo(0,0);
   }
   function detalhe(p){
-    var economia=(parseFloat(p.mes.replace(",","."))*12-p.ano).toFixed(2).replace(".",",");
+    var economia=(parseFloat(p.mes.replace(",","."))*12-parseFloat(p.ano.replace(",","."))).toFixed(2).replace(".",",");
     var itens=[p.acessos,"Checklists ilimitados","Até 10 fotos","Todos os recursos","12 meses"];
     app.innerHTML='<div class="planos-tela"><div class="planos"><div class="detalhe">'+
     '<span class="selo-melhor">MELHOR ECONOMIA</span>'+
