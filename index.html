@@ -49,6 +49,27 @@ justify-content:center;padding:28px 20px 40px}
 .entrada .logo{width:min(460px,92vw);mix-blend-mode:screen;margin-bottom:26px}
 .entrada form,.entrada .box{width:min(420px,100%);display:flex;flex-direction:column;gap:14px}
 .entrada .centro{text-align:center}
+.links-entrada{display:flex;justify-content:space-between;align-items:center;width:100%}
+.links-entrada .linkbtn{padding:10px 2px}
+.btn-planos{position:relative;display:block;width:min(420px,100%);margin:18px auto 0;
+border:2px solid #ff2028;border-radius:14px;padding:14px 18px 12px;color:#fff;
+background:linear-gradient(180deg,#2b0205,#120102 60%,#1d0204);overflow:hidden;
+box-shadow:0 0 18px rgba(255,20,30,.75),inset 0 0 18px rgba(255,20,30,.45);
+clip-path:polygon(18px 0,calc(100% - 28px) 0,100% 28px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px)}
+.btn-planos:before{content:"";position:absolute;inset:-40%;pointer-events:none;
+background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.95) 50%,rgba(255,40,50,.9) 54%,transparent 62%);
+animation:brilhoPlanos 2.2s linear infinite}
+.btn-planos b{position:relative;display:block;font-size:28px;font-style:italic;
+letter-spacing:.02em;text-shadow:0 0 8px #ff2028,0 0 20px rgba(255,20,30,.8)}
+.btn-planos span{position:relative;display:block;color:#ff3038;font-weight:800;
+letter-spacing:.08em;margin-top:2px;text-shadow:0 0 10px rgba(255,20,30,.9)}
+@keyframes brilhoPlanos{0%{transform:translateX(-55%)}100%{transform:translateX(55%)}}
+@media(prefers-reduced-motion:reduce){.btn-planos:before{animation:none}}
+.planos{width:min(560px,100%);display:flex;flex-direction:column;gap:14px}
+.plano{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
+border-radius:18px;padding:18px;box-shadow:0 8px 18px rgba(0,0,0,.35)}
+.plano h2{margin:0 0 6px}.plano .preco{font-size:30px;font-weight:900}
+.plano .preco small{font-size:16px;color:var(--muted);font-weight:700}
 /* ---------- painel ---------- */
 .topo{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;
 padding:10px 18px;background:linear-gradient(180deg,#303743,#222833);
@@ -260,6 +281,29 @@ function tratarErro(e, onde){
 
 /* ================= entrada ================= */
 
+function telaPlanos(){
+  var planos = [
+    ["Individual","19,90"],["Equipe Start","29,90"],["Equipe Pro","39,90"],
+    ["Empresarial","59,90"],["Empresarial Plus","89,90"]];
+  app.innerHTML =
+  '<div class="entrada">' +
+    '<img class="logo" src="logo.png" alt="Xecauto — Confiança que se comprova.">' +
+    '<div class="planos"><h1 class="centro">Conheça nossos planos</h1>' +
+    '<div class="centro" style="font-weight:800">Cadastrou, ganhou 30 dias grátis</div>' +
+    planos.map(function(p){
+      return '<div class="plano"><h2>'+p[0]+'</h2>' +
+        '<div class="preco">R$ '+p[1]+' <small>/mês</small></div></div>';
+    }).join("") +
+    '<button type="button" class="bigbtn" id="btnPlanosCriar">CRIAR CONTA</button>' +
+    '<div class="centro"><button type="button" class="linkbtn" id="btnPlanosVoltar">Voltar</button></div>' +
+    '</div></div>';
+  document.getElementById("btnPlanosVoltar").onclick = function(){ telaEntrada(""); };
+  document.getElementById("btnPlanosCriar").onclick = function(){
+    telaEntrada("");
+    document.getElementById("btnCriarConta").click();
+  };
+}
+
 function telaEntrada(aviso){
   app.innerHTML =
   '<div class="entrada">' +
@@ -276,13 +320,14 @@ function telaEntrada(aviso){
       '<label style="display:flex;align-items:center;gap:10px;justify-content:center;margin:4px 0 12px;cursor:pointer">' +
         '<input id="manterConectado" type="checkbox" checked style="width:22px;height:22px"> Manter-me conectado</label>' +
       '<button class="bigbtn" id="btnEntrar" type="submit">ENTRAR</button>' +
-      '<div class="centro"><button type="button" class="linkbtn" ' +
-        'id="btnEsqueci">Esqueci a senha</button></div>' +
+      '<div class="links-entrada">' +
+        '<button type="button" class="linkbtn" id="btnCriarConta">Criar conta</button>' +
+        '<button type="button" class="linkbtn" id="btnEsqueci">Esqueci a senha</button>' +
+      '</div>' +
     '</form>' +
-    '<div class="centro" style="margin-top:18px">' +
-      '<button type="button" class="btn" id="btnCriarConta">' +
-      'Criar conta da empresa</button></div>' +
-    '<div class="centro" style="margin-top:8px;font-weight:700">Cadastrou, ganhou 30 dias grátis</div>' +
+    '<button type="button" class="btn-planos" id="btnPlanos">' +
+      '<b>👆 ACESSAR PLANOS &gt;&gt;</b><span>[ CLIQUE E DESCUBRA ]</span></button>' +
+    '<div class="centro" style="margin-top:12px;font-weight:700">Cadastrou, ganhou 30 dias grátis</div>' +
     '<div class="box" id="boxCadastro" hidden>' +
       '<input id="cadNome" type="text" placeholder="Nome da empresa">' +
       '<input id="cadEmail" type="email" placeholder="E-mail da empresa" autocapitalize="none">' +
@@ -330,6 +375,7 @@ function telaEntrada(aviso){
     '</div>' +
   '</div>';
 
+  document.getElementById("btnPlanos").onclick = telaPlanos;
   app.querySelectorAll("[data-olho]").forEach(function(b){
     b.onclick = function(){
       var campo = document.getElementById(b.dataset.olho);
@@ -388,6 +434,7 @@ function telaEntrada(aviso){
   var btnEsqueci = document.getElementById("btnEsqueci");
   if(btnEsqueci) btnEsqueci.onclick = function(){
     document.getElementById("formEntrar").hidden = true;
+    document.getElementById("btnPlanos").hidden = true;
     document.getElementById("boxRecuperar").hidden = false;
     var id = document.getElementById("campoId").value.trim();
     if(id.indexOf("@")>=0) document.getElementById("recEmail").value = id;
@@ -439,7 +486,7 @@ function telaEntrada(aviso){
   var btnCriar = document.getElementById("btnCriarConta");
   if(btnCriar) btnCriar.onclick = function(){
     document.getElementById("formEntrar").hidden = true;
-    btnCriar.parentNode.hidden = true;
+    document.getElementById("btnPlanos").hidden = true;
     document.getElementById("boxCadastro").hidden = false;
     if(window.grecaptcha && !window._cadCaptchaId){
       window._cadCaptchaId = grecaptcha.render("cadCaptcha",
