@@ -124,7 +124,6 @@ summary{font-weight:800;cursor:pointer;padding:8px 0}
 /* Painel da empresa no site. Servidor: mesmo Apps Script do app.
    O caminho /a/~/ evita o redirecionamento do Google quando o
    aparelho tem varias contas logadas (igual ao link curto). */
-var EXEC = "https://script.google.com/a/~/macros/s/AKfycbxvfTi6jqqBGGqWIzwctMv-TeyPcYiZcdIep5AvZkD50vzOAPC0iXxPlrJqjaVMIemV-w/exec";
 var SESS_KEY = "xecautoPainelSiteV2"; /* v2: sessao velha (token do banco novo) ignorada */
 var app = document.getElementById("app");
 
@@ -191,8 +190,8 @@ async function pedir(action, payload, timeoutMs){
   var timer = ctl ? setTimeout(function(){ctl.abort();}, timeoutMs||60000) : null;
   var resp;
   try{
-    resp = await fetch(EXEC, {method:"POST",
-      headers:{"Content-Type":"text/plain;charset=utf-8"},
+    resp = await fetch(SUPABASE_API, {method:"POST",
+      headers:{"Content-Type":"application/json"},
       signal: ctl ? ctl.signal : undefined,
       body: JSON.stringify(Object.assign({action:action}, payload||{}))});
   }catch(e){
@@ -230,7 +229,7 @@ function lerSessao(){
     var v = JSON.parse(localStorage.getItem(SESS_KEY)||sessionStorage.getItem(SESS_KEY)||"null");
     if(v && v.kind==="dono" && v.ownerToken) return v;
     if(v && v.kind==="gestor" && v.token && v.companyCode){
-      if(v.fonteToken==="antigo") return v;
+      if(v.fonteToken==="supabase") return v;
       sessaoDescartada = true;
     }
   }catch(e){}
@@ -284,9 +283,9 @@ function telaEntrada(aviso){
       '<div class="centro"><button type="button" class="linkbtn" id="btnVoltarCadastro">Voltar</button></div>' +
     '</div>' +
     '<div class="centro" style="margin-top:18px"><a class="btn" ' +
-      'href="checklist-v0-49.apk" download ' +
+      'href="checklist-v0-50.apk" download ' +
       'style="display:inline-block;text-decoration:none">' +
-      'Baixar aplicativo 0.49</a></div>' +
+      'Baixar aplicativo 0.50</a></div>' +
     '<div class="box" id="boxRecuperar" hidden>' +
       '<p class="small">Digite o e-mail cadastrado. Enviamos um código para ele.</p>' +
       '<input id="recEmail" type="email" placeholder="E-mail cadastrado" ' +
@@ -398,7 +397,7 @@ function telaEntrada(aviso){
       var data = await pedir("loginAccount",
         {email:email, password:senha, webPanel:true,
          deviceLabel:"Painel no site"}, 30000);
-      sessao = {kind:"gestor", token:data.managerToken, fonteToken:"antigo",
+      sessao = {kind:"gestor", token:data.managerToken, fonteToken:"supabase",
         companyCode:data.companyCode||data.baseCode,
         baseCode:data.baseCode||data.companyCode,
         companyName:data.companyName||nome};
@@ -432,11 +431,8 @@ function telaEntrada(aviso){
         payload = {baseCode:id.toUpperCase(), password:senha, webPanel:true};
       }
       payload.deviceLabel = "Painel no site";
-      /* Login sempre pelo servidor antigo: PDF, detalhe, perfil e
-         vaga ainda moram la, e o token do banco novo nao vale la
-         (derrubava a sessao no BAIXAR PDF). O servidor antigo copia
-         o hash deste token pro banco novo, entao as listas rapidas
-         do Supabase continuam funcionando com o mesmo token. */
+      /* Login direto no banco novo (Supabase Edge): PDF, detalhe,
+         perfil, vaga e dono moram la. Servidor antigo fora. */
       var data = await pedir("loginAccount", payload, 30000);
       /* Dono entra como os outros: servidor reconhece a conta
          dele no login comum e devolve kind:"dono". */
@@ -453,7 +449,7 @@ function telaEntrada(aviso){
       }
       if(!data.managerToken || !(data.companyCode||data.baseCode))
         throw new Error("Não consegui abrir o painel desta conta.");
-      sessao = {kind:"gestor", token:data.managerToken, fonteToken:"antigo",
+      sessao = {kind:"gestor", token:data.managerToken, fonteToken:"supabase",
         companyCode:data.companyCode||data.baseCode,
         baseCode:data.baseCode||data.companyCode,
         companyName:data.companyName||data.companyCode||data.baseCode};
@@ -484,7 +480,7 @@ function ligarSair(){
 }
 
 /* Cache local: mostra a última lista na hora e atualiza por trás,
- * sem esperar o servidor antigo acordar. */
+ * sem esperar o servidor responder. */
 function cacheChave(){ return "xecautoCache:"+(sessao&&sessao.companyCode||""); }
 function salvarCache(){
   try{ localStorage.setItem(cacheChave(), JSON.stringify(
