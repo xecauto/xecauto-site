@@ -343,23 +343,37 @@ function telaPlanos(){
   function lista(){
     app.innerHTML='<div class="planos-tela"><div class="planos">'+
     '<img class="logo-p" src="logo.png" alt="Xecauto">'+
-    '<h1>Nossos planos</h1><span class="selo-anual">Anual: 20% de economia</span>'+
+    '<h1>Nossos planos</h1><span class="selo-anual">Mensal: sem fidelidade</span>'+
     planos.map(function(p,i){
       return '<button type="button" class="plano-card" data-plano="'+i+'">'+
-      '<span class="linha"><b>'+p.nome+'</b><span class="ano">R$ '+p.ano+'/ano</span></span>'+
-      '<span class="linha"><span class="mes">R$ '+p.mes+'/mês</span>'+
-      '<span class="equiv">equivale a R$ '+p.equiv+'/mês</span></span></button>';
+      '<span class="linha"><b>'+p.nome+'</b><span class="ano">R$ '+p.mes+'/mês</span></span>'+
+      '<span class="linha"><span class="mes">cobrança mensal</span></span></button>';
     }).join("")+
     '<p class="toque">Toque num plano pra ver os detalhes.</p>'+
     '<button type="button" class="voltar-planos" id="btnPlanosVoltar">‹ Voltar</button>'+
     '</div></div>';
     document.getElementById("btnPlanosVoltar").onclick=function(){telaEntrada("");};
     Array.prototype.forEach.call(document.querySelectorAll("[data-plano]"),function(b){
-      b.onclick=function(){detalhe(planos[Number(b.getAttribute("data-plano"))]);};
+      b.onclick=function(){detalheMensal(planos[Number(b.getAttribute("data-plano"))]);};
     });
     window.scrollTo(0,0);
   }
-  function detalhe(p){
+  function detalheMensal(p){
+    var itens=[p.acessos,"Checklists ilimitados","Até 10 fotos","Todos os recursos","Sem fidelidade"];
+    app.innerHTML='<div class="planos-tela"><div class="planos"><div class="detalhe">'+
+    '<span class="selo-melhor">PLANO MENSAL</span>'+
+    '<img class="logo-p" src="logo.png" alt="Xecauto">'+
+    '<h2>'+p.nome+'</h2><div class="preco-grande">R$ '+p.mes+'</div><div class="por-ano">/mês</div>'+
+    '<div class="equiv-grande">cobrança mensal</div><hr><ul>'+
+    itens.map(function(x){return '<li><i>✓</i>'+x+'</li>';}).join("")+'</ul>'+
+    '<button type="button" class="btn-economia" id="btnVerAnual">Ver anual economize 20% →</button>'+
+    '</div><button type="button" class="voltar-planos" id="btnVoltarPlanos">‹ Voltar aos planos</button>'+
+    '</div></div>';
+    document.getElementById("btnVoltarPlanos").onclick=lista;
+    document.getElementById("btnVerAnual").onclick=function(){detalheAnual(p);};
+    window.scrollTo(0,0);
+  }
+  function detalheAnual(p){
     var economia=(parseFloat(p.mes.replace(",","."))*12-parseFloat(p.ano.replace(",","."))).toFixed(2).replace(".",",");
     var itens=[p.acessos,"Checklists ilimitados","Até 10 fotos","Todos os recursos","12 meses"];
     app.innerHTML='<div class="planos-tela"><div class="planos"><div class="detalhe">'+
@@ -369,9 +383,9 @@ function telaPlanos(){
     '<div class="equiv-grande">equivale a R$ '+p.equiv+'/mês</div><hr><ul>'+
     itens.map(function(x){return '<li><i>✓</i>'+x+'</li>';}).join("")+'</ul>'+
     '<button type="button" class="btn-economia" id="btnPlanoCriar">Economize R$ '+economia+' no ano</button>'+
-    '</div><button type="button" class="voltar-planos" id="btnVoltarPlanos">‹ Voltar aos planos</button>'+
+    '</div><button type="button" class="voltar-planos" id="btnVoltarMensal">‹ Voltar ao mensal</button>'+
     '</div></div>';
-    document.getElementById("btnVoltarPlanos").onclick=lista;
+    document.getElementById("btnVoltarMensal").onclick=function(){detalheMensal(p);};
     document.getElementById("btnPlanoCriar").onclick=function(){
       telaEntrada("");document.getElementById("btnCriarConta").click();
     };
