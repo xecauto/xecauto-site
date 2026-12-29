@@ -51,19 +51,40 @@ justify-content:center;padding:28px 20px 40px}
 .entrada .centro{text-align:center}
 .links-entrada{display:flex;justify-content:space-between;align-items:center;width:100%}
 .links-entrada .linkbtn{padding:10px 2px}
-.btn-planos{position:relative;display:block;width:min(420px,100%);margin:18px auto 0;
-border:2px solid #ff2028;border-radius:14px;padding:14px 18px 12px;color:#fff;
-background:linear-gradient(180deg,#2b0205,#120102 60%,#1d0204);overflow:hidden;
-box-shadow:0 0 18px rgba(255,20,30,.75),inset 0 0 18px rgba(255,20,30,.45);
-clip-path:polygon(18px 0,calc(100% - 28px) 0,100% 28px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px)}
-.btn-planos:before{content:"";position:absolute;inset:-40%;pointer-events:none;
-background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.95) 50%,rgba(255,40,50,.9) 54%,transparent 62%);
-animation:brilhoPlanos 2.2s linear infinite}
-.btn-planos b{position:relative;display:block;font-size:28px;font-style:italic;
-letter-spacing:.02em;text-shadow:0 0 8px #ff2028,0 0 20px rgba(255,20,30,.8)}
-.btn-planos span{position:relative;display:block;color:#ff3038;font-weight:800;
-letter-spacing:.08em;margin-top:2px;text-shadow:0 0 10px rgba(255,20,30,.9)}
-@keyframes brilhoPlanos{0%{transform:translateX(-55%)}100%{transform:translateX(55%)}}
+.btn-planos{position:relative;display:grid;grid-template-columns:60px minmax(0,1fr) 40px;
+align-items:center;gap:2px;width:min(540px,100%);height:92px;margin:18px auto 0;
+border:0;padding:8px 16px 8px 12px;color:#fff;text-align:center;overflow:hidden;
+background:radial-gradient(90% 160% at 50% 50%,#260207 0%,#0d0102 58%,#1c0205 100%);
+clip-path:polygon(24px 0,calc(100% - 38px) 0,calc(100% - 20px) 16px,100% 16px,
+100% calc(100% - 24px),calc(100% - 24px) 100%,24px 100%,0 calc(100% - 24px),0 24px);
+filter:drop-shadow(0 0 7px rgba(255,10,20,.95)) drop-shadow(0 0 18px rgba(255,10,20,.55))}
+.btn-planos:before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
+background:linear-gradient(105deg,transparent 44%,rgba(255,255,255,.16) 48%,
+rgba(255,255,255,.95) 50%,rgba(255,30,40,.75) 52%,transparent 57%);
+background-size:240% 100%;animation:brilhoPlanos 2.4s linear infinite}
+.btn-planos:after{content:"";position:absolute;inset:4px;z-index:2;pointer-events:none;
+border:2px solid #ff1d26;box-shadow:inset 0 0 16px rgba(255,10,20,.8),0 0 10px rgba(255,10,20,.8);
+clip-path:polygon(20px 0,calc(100% - 34px) 0,calc(100% - 18px) 14px,100% 14px,
+100% calc(100% - 20px),calc(100% - 20px) 100%,20px 100%,0 calc(100% - 20px),0 20px)}
+.btn-planos .bp-mao{position:relative;z-index:1;width:60px;height:72px;
+filter:drop-shadow(0 0 5px rgba(255,30,40,.95))}
+.btn-planos .bp-meio{position:relative;z-index:1;min-width:0}
+.btn-planos b{display:block;white-space:nowrap;font-family:"Arial Narrow",Arial,sans-serif;
+font-size:clamp(24px,6.4vw,38px);font-weight:900;font-style:italic;line-height:1;
+letter-spacing:.005em;text-shadow:0 0 6px #ff2028,0 0 16px rgba(255,20,30,.9)}
+.btn-planos .bp-clique{display:block;white-space:nowrap;color:#ff2b33;font-weight:900;
+font-style:italic;font-size:clamp(12px,3.2vw,17px);letter-spacing:.16em;margin-top:7px;
+text-shadow:0 0 9px rgba(255,20,30,.95)}
+.btn-planos .bp-setas{position:relative;z-index:1;width:40px;height:48px;
+filter:drop-shadow(0 0 6px rgba(255,20,30,.95))}
+.btn-planos .bp-riscos{position:absolute;z-index:1;width:58px;height:13px;opacity:.85;
+background:repeating-linear-gradient(115deg,#d90412 0 8px,transparent 8px 15px)}
+.btn-planos .bp-riscos.topo{top:9px;left:92px}
+.btn-planos .bp-riscos.baixo{bottom:8px;right:16px;width:44px}
+@keyframes brilhoPlanos{0%{background-position:115% 0}100%{background-position:-115% 0}}
+@media(max-width:430px){.btn-planos{grid-template-columns:50px minmax(0,1fr) 32px;
+height:84px;padding:7px 10px 7px 7px}.btn-planos .bp-mao{width:50px;height:64px}
+.btn-planos .bp-setas{width:32px}.btn-planos .bp-riscos.topo{left:74px}}
 @media(prefers-reduced-motion:reduce){.btn-planos:before{animation:none}}
 .planos{width:min(560px,100%);display:flex;flex-direction:column;gap:14px}
 .plano{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
@@ -325,8 +346,18 @@ function telaEntrada(aviso){
         '<button type="button" class="linkbtn" id="btnEsqueci">Esqueci a senha</button>' +
       '</div>' +
     '</form>' +
-    '<button type="button" class="btn-planos" id="btnPlanos">' +
-      '<b>👆 ACESSAR PLANOS &gt;&gt;</b><span>[ CLIQUE E DESCUBRA ]</span></button>' +
+    '<button type="button" class="btn-planos" id="btnPlanos" aria-label="Acessar planos">' +
+      '<i class="bp-riscos topo"></i><i class="bp-riscos baixo"></i>' +
+      '<svg class="bp-mao" viewBox="0 0 64 72" aria-hidden="true">' +
+        '<path d="M17 25a15 15 0 0 1 25-10M21 21a9 9 0 0 1 16-6" fill="none" stroke="#ff2028" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M4 31l7 2M6 42l7-4M50 24l7-4M51 33h8" stroke="#ff2028" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M25 66l-4-10-10-10c-3-3 1-9 6-5l9 8V20c0-6 9-6 9 0v14c1-5 8-5 8 1 1-5 8-4 8 1 1-4 7-3 7 2v11c0 11-7 18-16 18H32c-3 0-6-1-7-3z" fill="#120102" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>' +
+      '</svg>' +
+      '<span class="bp-meio"><b>ACESSAR PLANOS</b>' +
+      '<span class="bp-clique">[ CLIQUE E DESCUBRA ]</span></span>' +
+      '<svg class="bp-setas" viewBox="0 0 40 48" aria-hidden="true">' +
+        '<path d="M5 6l14 18L5 42M21 6l14 18-14 18" fill="none" stroke="#ff2028" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</svg></button>' +
     '<div class="centro" style="margin-top:12px;font-weight:700">Cadastrou, ganhou 30 dias grátis</div>' +
     '<div class="box" id="boxCadastro" hidden>' +
       '<input id="cadNome" type="text" placeholder="Nome da empresa">' +
