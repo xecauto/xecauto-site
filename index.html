@@ -1580,8 +1580,8 @@ function desenharContas(){
               esc(fmtDia(a.trialEndsAt))+'</b></div>' : '') +
             (!ehPrestador && a.paidUntil ? '<div class="row"><span>Liberada até</span><b>'+
               esc(fmtDia(a.paidUntil))+'</b></div>' : '') +
-            '<div class="row"><span>Funcionários</span><button type="button" class="btn" data-dono-funcs="'+
-              esc(a.companyCode||a.baseCode||"")+'">'+esc(funcs)+' ▸ ver</button></div>' +
+            '<div class="row"><span>Funcionários</span><a href="#" data-dono-funcs="'+
+              esc(a.companyCode||a.baseCode||"")+'" style="color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px">'+esc(funcs)+'</a></div>' +
             '<div data-dono-lista-funcs="'+esc(a.companyCode||a.baseCode||"")+'"></div>' +
             '<div class="row"><span>Checklists</span><b>'+esc(oss)+'</b></div>' +
             (a.email ? '<div class="row"><span>E-mail</span><b>'+esc(a.email)+'</b></div>' : '') +
@@ -1610,7 +1610,7 @@ function desenharContas(){
   }
   var verFuncs = c.querySelectorAll("[data-dono-funcs]");
   for(var j=0;j<verFuncs.length;j++){
-    verFuncs[j].onclick = function(){ abrirFuncsDono(this); };
+    verFuncs[j].onclick = function(ev){ ev.preventDefault(); abrirFuncsDono(this); };
   }
   if(funcsDonoAberto) desenharFuncsDono(funcsDonoAberto);
 }
