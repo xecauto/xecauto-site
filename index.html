@@ -137,6 +137,7 @@ var funcionarios = null, funcErro = "", funcCarregando = false, verHistoricoFunc
 var vagaAberta = null, abrindoVaga = false;
 var detalhe = null, detalheErro = "", detalheCarregando = false, detalheVolta = "checklists";
 var contasDono = null, contasErro = "", contasCarregando = false, buscaDono = "";
+var funcsDono = {}, funcsDonoAberto = "";
 var perfil = null, perfilErro = "", perfilMsg = "", perfilCarregando = false,
   perfilSalvando = false;
 
@@ -1579,7 +1580,9 @@ function desenharContas(){
               esc(fmtDia(a.trialEndsAt))+'</b></div>' : '') +
             (!ehPrestador && a.paidUntil ? '<div class="row"><span>Liberada até</span><b>'+
               esc(fmtDia(a.paidUntil))+'</b></div>' : '') +
-            '<div class="row"><span>Funcionários</span><b>'+esc(funcs)+'</b></div>' +
+            '<div class="row"><span>Funcionários</span><button type="button" class="btn" data-dono-funcs="'+
+              esc(a.companyCode||a.baseCode||"")+'">'+esc(funcs)+' ▸ ver</button></div>' +
+            '<div data-dono-lista-funcs="'+esc(a.companyCode||a.baseCode||"")+'"></div>' +
             '<div class="row"><span>Checklists</span><b>'+esc(oss)+'</b></div>' +
             (a.email ? '<div class="row"><span>E-mail</span><b>'+esc(a.email)+'</b></div>' : '') +
             '<div class="linha-botoes">' +
@@ -1593,6 +1596,9 @@ function desenharContas(){
                     esc(a.companyCode||a.baseCode||"")+'">Suspender</button>') +
               '<button type="button" class="btn" data-dono-acao="recovery" data-codigo="'+
                 esc(a.companyCode||a.baseCode||"")+'">Código de recuperação</button>' +
+              (ehPrestador ? '' :
+              '<button type="button" class="btn" style="border-color:#e10600;color:#ff8a80" data-dono-acao="delete" data-codigo="'+
+                esc(a.companyCode||a.baseCode||"")+'">Apagar empresa</button>') +
             '</div>' +
             '<p class="okmsg" data-dono-msg="'+esc(a.companyCode||a.baseCode||"")+'" hidden></p>' +
           '</div>';
@@ -1602,6 +1608,76 @@ function desenharContas(){
   for(var i=0;i<botoes.length;i++){
     botoes[i].onclick = function(){ acaoContaDono(this); };
   }
+  var verFuncs = c.querySelectorAll("[data-dono-funcs]");
+  for(var j=0;j<verFuncs.length;j++){
+    verFuncs[j].onclick = function(){ abrirFuncsDono(this); };
+  }
+  if(funcsDonoAberto) desenharFuncsDono(funcsDonoAberto);
+}
+async function abrirFuncsDono(btn){
+  var codigo = btn.getAttribute("data-dono-funcs") || "";
+  if(funcsDonoAberto===codigo){ funcsDonoAberto=""; desenharContas(); return; }
+  funcsDonoAberto = codigo;
+  btn.disabled = true; btn.textContent = "Carregando...";
+  try{
+    var d = await pedir("ownerEmployees",
+      {ownerToken:sessao.ownerToken, companyCode:codigo}, 30000);
+    funcsDono[codigo] = d.employees || d.items || [];
+  }catch(e){
+    funcsDono[codigo] = {erro:erroSimples(e)};
+  }
+  desenharContas();
+}
+function desenharFuncsDono(codigo){
+  var box = document.querySelector('[data-dono-lista-funcs="'+codigo+'"]');
+  if(!box) return;
+  var lista = funcsDono[codigo];
+  if(!lista){ box.innerHTML = '<p class="small">Carregando prestadores...</p>'; return; }
+  if(lista.erro){ box.innerHTML = '<p class="alert">'+esc(lista.erro)+'</p>'; return; }
+  if(!lista.length){
+    box.innerHTML = '<p class="small">Nenhum prestador nesta empresa.</p>'; return;
+  }
+  box.innerHTML = lista.map(function(f){
+    var sit = f.active===false ? "Desligado"
+      : f.inviteStatus==="aguardando" ? "Aguardando entrar" : "Ativo";
+    return '<div class="row"><span><b>'+esc(f.slot||"")+'</b> '+
+      esc(f.name||"Sem nome")+'<br><span class="small">'+esc(sit)+
+      (f.appVersion ? ' · app '+esc(f.appVersion) : '')+'</span></span>'+
+      '<button type="button" class="btn" style="border-color:#e10600;color:#ff8a80" '+
+      'data-dono-apagar-func="'+esc(f.id||f.employeeId||"")+'" data-codigo="'+esc(codigo)+
+      '" data-vaga="'+esc(f.slot||"")+'" data-nome="'+esc(f.name||"")+
+      '">Apagar funcionário</button></div>';
+  }).join("");
+  var bs = box.querySelectorAll("[data-dono-apagar-func]");
+  for(var i=0;i<bs.length;i++){ bs[i].onclick = function(){ apagarFuncDono(this); }; }
+}
+async function apagarFuncDono(btn){
+  var codigo = btn.getAttribute("data-codigo") || "";
+  var vaga = btn.getAttribute("data-vaga") || "";
+  var nome = btn.getAttribute("data-nome") || "";
+  if(!confirm("Apagar o funcionário da vaga "+vaga+(nome?" ("+nome+")":"")+
+    " da empresa "+codigo+"? O acesso dele some. Isso será irreversível.")) return;
+  var conf = prompt("Para confirmar, digite o número da vaga: "+vaga) || "";
+  if(conf.trim().replace(/^0+(?=\d)/,"")!==vaga.replace(/^0+(?=\d)/,"")){
+    alert("Número diferente. Nada foi apagado."); return;
+  }
+  btn.disabled = true; btn.textContent = "Apagando...";
+  try{
+    await pedir("ownerDeleteEmployee",
+      {ownerToken:sessao.ownerToken, companyCode:codigo,
+       employeeId:btn.getAttribute("data-dono-apagar-func"),
+       confirmation:conf.trim()}, 30000);
+    delete funcsDono[codigo];
+    contasDono = null;
+    await carregarContas();
+    var d = await pedir("ownerEmployees",
+      {ownerToken:sessao.ownerToken, companyCode:codigo}, 30000);
+    funcsDono[codigo] = d.employees || d.items || [];
+    desenharContas();
+  }catch(e){
+    alert(erroSimples(e));
+    btn.disabled = false; btn.textContent = "Apagar funcionário";
+  }
 }
 async function acaoContaDono(btn){
   var codigo = btn.getAttribute("data-codigo") || "";
@@ -1610,7 +1686,14 @@ async function acaoContaDono(btn){
     suspend:"Suspender a conta "+codigo+"? Ela para de entrar até ativar de novo.",
     activate:"Ativar a conta "+codigo+"?",
     recovery:"Gerar código de recuperação de "+codigo+"? O código antigo para de valer."};
-  if(!confirm(textos[acao] || "Confirmar?")) return;
+  var confirmacao = "";
+  if(acao==="delete"){
+    if(!confirm("Apagar a empresa "+codigo+" de vez? Funcionários, checklists e acessos dela somem. Isso será irreversível.")) return;
+    confirmacao = prompt("Para confirmar, digite o código da base: "+codigo) || "";
+    if(confirmacao.trim().toUpperCase()!==codigo.toUpperCase()){
+      alert("Código diferente. Nada foi apagado."); return;
+    }
+  }else if(!confirm(textos[acao] || "Confirmar?")) return;
   var msg = document.querySelector('[data-dono-msg="'+codigo+'"]');
   btn.disabled = true;
   var rotulo = btn.textContent;
@@ -1625,6 +1708,12 @@ async function acaoContaDono(btn){
           (d.recoveryCode || d.code || "");
       }
       btn.disabled = false; btn.textContent = rotulo;
+    }else if(acao==="delete"){
+      await pedir("ownerDeleteCompany",
+        {ownerToken:sessao.ownerToken, companyCode:codigo,
+         confirmation:confirmacao.trim().toUpperCase()}, 60000);
+      contasDono = null;
+      await carregarContas();
     }else{
       await pedir("ownerUpdateAccount",
         {ownerToken:sessao.ownerToken, companyCode:codigo, operation:acao}, 30000);
