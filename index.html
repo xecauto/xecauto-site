@@ -282,6 +282,21 @@ function telaEntrada(aviso){
       '<button class="bigbtn" id="btnCadastrar" type="button">CRIAR CONTA</button>' +
       '<div class="centro"><button type="button" class="linkbtn" id="btnVoltarCadastro">Voltar</button></div>' +
     '</div>' +
+    '<div class="box" id="boxDono" hidden>' +
+      '<p class="small"><b>Criar a senha do dono</b><br>' +
+      'Aperte enviar: o código vai para o e-mail suporte. ' +
+      'Digite o código e crie sua senha.</p>' +
+      '<button class="btn" id="btnDonoCodigo" type="button">ENVIAR CÓDIGO</button>' +
+      '<p class="okmsg" id="donoMsg" hidden></p>' +
+      '<input id="donoCodigo" type="text" placeholder="Código do e-mail" ' +
+        'autocomplete="one-time-code" autocapitalize="characters">' +
+      '<div style="position:relative"><input id="donoSenha" type="password" placeholder="Crie a senha do dono" ' +
+        'autocomplete="new-password" style="padding-right:56px;width:100%;box-sizing:border-box">' +
+        '<button type="button" class="linkbtn" data-olho="donoSenha" aria-label="Mostrar ou ocultar senha" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:22px;padding:6px">👁</button></div>' +
+      '<button class="bigbtn" id="btnDonoCriar" type="button">CRIAR SENHA DO DONO</button>' +
+      '<div class="centro"><button type="button" class="linkbtn" ' +
+        'id="btnDonoVoltar">Voltar</button></div>' +
+    '</div>' +
     '<div class="centro" style="margin-top:18px"><a class="btn" ' +
       'href="checklist-v0-52.apk" download ' +
       'style="display:inline-block;text-decoration:none">' +
@@ -311,6 +326,50 @@ function telaEntrada(aviso){
       if(campo) campo.type = campo.type==="password" ? "text" : "password";
     };
   });
+  /* Tela temporaria do dono: xecauto.com.br/?dono=1 (sem segredo no
+   * link; o codigo vai so para o e-mail suporte). Some sozinha
+   * quando a senha do dono ja existe. */
+  if(/[?&]dono=1/.test(location.search)){
+    pedir("ownerAuthStatus",{},15000).then(function(st){
+      if(st && !st.passwordSet){
+        document.getElementById("formEntrar").hidden = true;
+        document.getElementById("boxDono").hidden = false;
+      }
+    }).catch(function(){});
+  }
+  document.getElementById("btnDonoVoltar").onclick = function(){
+    location.search = "";
+  };
+  document.getElementById("btnDonoCodigo").onclick = async function(ev){
+    var btn = ev.currentTarget; btn.disabled = true;
+    btn.textContent = "ENVIANDO...";
+    try{
+      await pedir("ownerSetupRequest",{},30000);
+      var msg = document.getElementById("donoMsg");
+      msg.textContent = "Código enviado para o e-mail suporte. " +
+        "Confira a caixa de entrada e o spam. Vale 30 minutos.";
+      msg.hidden = false;
+      document.getElementById("donoCodigo").focus();
+    }catch(e){ alert("Não consegui enviar: " + erroSimples(e)); }
+    btn.disabled = false; btn.textContent = "ENVIAR CÓDIGO";
+  };
+  document.getElementById("btnDonoCriar").onclick = async function(ev){
+    var codigo = document.getElementById("donoCodigo").value.trim();
+    var senha = document.getElementById("donoSenha").value;
+    if(!codigo){ alert("Digite o código do e-mail."); return; }
+    if(senha.length<6){ alert("Crie uma senha com pelo menos 6 caracteres."); return; }
+    var btn = ev.currentTarget; btn.disabled = true;
+    btn.textContent = "CRIANDO...";
+    try{
+      var data = await pedir("ownerSetPassword",
+        {setupCode:codigo, newPassword:senha}, 30000);
+      sessao = {kind:"dono", ownerToken:data.ownerToken};
+      salvarSessao(); telaDono();
+    }catch(e){
+      alert("Não consegui criar: " + erroSimples(e));
+      btn.disabled = false; btn.textContent = "CRIAR SENHA DO DONO";
+    }
+  };
   var erro = document.getElementById("erroEntrar");
   var ok = document.getElementById("okEntrar");
   function mostrarErro(m){ erro.textContent=m; erro.hidden=!m; }
