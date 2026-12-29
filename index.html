@@ -91,6 +91,15 @@ background:#14181e;color:var(--muted)}
 .fotos span{display:block;padding:7px;font-size:13px}
 .linha-botoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .linha-botoes .bigbtn{flex:1;min-width:200px}
+.detalhe-acoes{margin-top:14px}
+.btn-transferir{display:block;width:100%;margin-top:10px;border:1px solid #ff9a3d;
+border-radius:16px;padding:15px;font-size:18px;font-weight:800;color:#fff;
+background:linear-gradient(180deg,#ff8a1f,#f06400 55%,#c94e00);
+box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 18px rgba(0,0,0,.45)}
+.btn-transferir:disabled{opacity:.55;cursor:default}
+.apagar-link{display:block;margin:2px auto 18px;background:none;border:0;
+color:#d7dee8;padding:10px 14px;font-size:16px;text-decoration:underline}
+.apagar-link:disabled{opacity:.55;cursor:default}
 .overlay{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.92);display:flex;
 flex-direction:column;align-items:center;justify-content:center;padding:18px}
 .overlay img{max-width:100%;max-height:82vh;border-radius:12px}
@@ -584,11 +593,26 @@ function naBase(item){
   return String(item.destination||"").toLowerCase().indexOf("base")>=0 ||
     st.indexOf("base")>=0 || st.indexOf("aguardando")>=0;
 }
+function podeTransferir(item){
+  var st = String(item.status||"").toLowerCase();
+  if(["aguardando","aguardando_entrega","em_entrega"].indexOf(st)>=0)
+    return true;
+  if(["rascunho","finalizado","entregue","cancelado","cancelada"].indexOf(st)>=0)
+    return false;
+  var destino = String(item.destination||"").toLowerCase();
+  var etapa = String(item.stage||"").toLowerCase();
+  return (destino==="base" || destino==="outros") && etapa!=="entrega" &&
+    etapa!=="fechado";
+}
 function situacao(item){
   var st = String(item.status||"").toLowerCase();
   var stage = String(item.stage||"").toLowerCase();
   if(st==="finalizado" || stage==="fechado" || stage==="entrega")
     return '<span class="tag ok">Entregue</span>';
+  if(st==="em_entrega")
+    return '<span class="tag warn">Em entrega</span>';
+  if(st==="aguardando")
+    return '<span class="tag warn">Aguardando 2ª assinatura</span>';
   if(String(item.destination||"").toLowerCase().indexOf("base")>=0 ||
      st.indexOf("base")>=0 || st.indexOf("aguardando")>=0)
     return '<span class="tag warn">Na base</span>';
@@ -1439,14 +1463,14 @@ function desenharDetalhe(c){
       (!detalheCarregando && !fotosHtml && !detalheErro ?
         '<p class="small">Sem fotos neste checklist.</p>' : '') +
       fotosHtml +
-      '<div class="linha-botoes">' +
+      '<div class="detalhe-acoes">' +
         '<button type="button" class="bigbtn" id="btnPdf">BAIXAR PDF</button>' +
-        (naBase(item) ?
-          '<button type="button" class="btn" id="btnTransferir">Transferir</button>' : '') +
-        '<button type="button" class="btn" id="btnApagarOs">Apagar checklist</button>' +
+        (podeTransferir(item) ?
+          '<button type="button" class="btn-transferir" id="btnTransferir">Transferir</button>' : '') +
       '</div>' +
       '<div id="listaTransferir"></div>' +
-    '</div>';
+    '</div>' +
+    '<button type="button" class="apagar-link" id="btnApagarOs">Apagar checklist</button>';
   document.getElementById("btnVoltar").onclick = function(){
     detalhe = null; aba = detalheVolta; telaPainel();
   };
