@@ -333,13 +333,68 @@ function tratarErro(e, onde){
 
 /* ================= entrada ================= */
 
+
+var PLANO_KEY = "xecautoPlanoEscolhido";
+function guardarPlano(p, periodo){
+  try{ localStorage.setItem(PLANO_KEY, JSON.stringify(
+    {plan:p.id, period:periodo, nome:p.nome})); }catch(e){}
+}
+function planoGuardado(){
+  try{
+    var v = JSON.parse(localStorage.getItem(PLANO_KEY)||"null");
+    if(v && v.plan && (v.period==="mensal"||v.period==="anual")) return v;
+  }catch(e){}
+  return null;
+}
+function limparPlano(){ try{ localStorage.removeItem(PLANO_KEY); }catch(e){} }
+async function irParaPagamento(plan, period, btn){
+  if(btn){ btn.disabled = true; btn.textContent = "ABRINDO PAGAMENTO..."; }
+  try{
+    var data = await pedir("createSubscription",
+      Object.assign(authGestor(), {plan:plan, period:period}), 30000);
+    var url = String(data.checkoutUrl||"");
+    if(!/^https:\/\/([a-z0-9-]+\.)*mercadopago\.com\.br\//i.test(url))
+      throw new Error("Não consegui abrir o pagamento.");
+    limparPlano();
+    location.href = url;
+    return true;
+  }catch(e){
+    alert("Não consegui abrir o pagamento: " + erroSimples(e));
+    if(btn){ btn.disabled = false; btn.textContent = "ASSINAR AGORA"; }
+    return false;
+  }
+}
+function assinar(p, periodo, btn){
+  if(sessao && sessao.kind==="gestor"){
+    irParaPagamento(p.id, periodo, btn);
+    return;
+  }
+  if(sessao && sessao.kind==="dono"){
+    alert("Assinatura é da empresa. Saia da área do dono e entre com a conta da empresa.");
+    return;
+  }
+  guardarPlano(p, periodo);
+  telaEntrada("Entre ou crie a conta da empresa para assinar o plano " +
+    p.nome + " " + periodo + ".");
+  document.getElementById("btnCriarConta").click();
+}
+async function continuarPlanoGuardado(){
+  var v = planoGuardado();
+  if(!v || !sessao || sessao.kind!=="gestor") return false;
+  var ok = await irParaPagamento(v.plan, v.period, null);
+  if(!ok){
+    telaPainel(); carregarFuncionarios(); carregarChecklists(false);
+  }
+  return true;
+}
+
 function telaPlanos(){
   var planos=[
-    {nome:"Individual",mes:"9,95",ano:"95,52",equiv:"7,96",acessos:"1 acesso"},
-    {nome:"Equipe Start",mes:"14,95",ano:"143,52",equiv:"11,96",acessos:"Até 3 acessos"},
-    {nome:"Equipe Pro",mes:"19,95",ano:"191,52",equiv:"15,96",acessos:"Até 5 acessos"},
-    {nome:"Empresarial",mes:"29,95",ano:"287,52",equiv:"23,96",acessos:"Até 10 acessos"},
-    {nome:"Empresarial Plus",mes:"44,95",ano:"431,52",equiv:"35,96",acessos:"Acessos ilimitados"}
+    {id:"individual",nome:"Individual",mes:"9,95",ano:"95,52",equiv:"7,96",acessos:"1 acesso"},
+    {id:"equipe_start",nome:"Equipe Start",mes:"14,95",ano:"143,52",equiv:"11,96",acessos:"Até 3 acessos"},
+    {id:"equipe_pro",nome:"Equipe Pro",mes:"19,95",ano:"191,52",equiv:"15,96",acessos:"Até 5 acessos"},
+    {id:"empresarial",nome:"Empresarial",mes:"29,95",ano:"287,52",equiv:"23,96",acessos:"Até 10 acessos"},
+    {id:"empresarial_plus",nome:"Empresarial Plus",mes:"44,95",ano:"431,52",equiv:"35,96",acessos:"Acessos ilimitados"}
   ];
   function lista(){
     app.innerHTML='<div class="planos-tela"><div class="planos">'+
@@ -353,7 +408,7 @@ function telaPlanos(){
     '<p class="toque">Toque num plano pra ver os detalhes.</p>'+
     '<button type="button" class="voltar-planos" id="btnPlanosVoltar">‹ Voltar</button>'+
     '</div></div>';
-    document.getElementById("btnPlanosVoltar").onclick=function(){telaEntrada("");};
+    document.getElementById("btnPlanosVoltar").onclick=function(){ if(sessao&&sessao.kind==="gestor"){telaPainel();}else{telaEntrada("");} };
     Array.prototype.forEach.call(document.querySelectorAll("[data-plano]"),function(b){
       b.onclick=function(){detalheMensal(planos[Number(b.getAttribute("data-plano"))]);};
     });
@@ -373,8 +428,8 @@ function telaPlanos(){
     '</div></div>';
     document.getElementById("btnVoltarPlanos").onclick=lista;
     document.getElementById("btnVerAnual").onclick=function(){detalheAnual(p);};
-    document.getElementById("btnAssinarMensal").onclick=function(){
-      telaEntrada("");document.getElementById("btnCriarConta").click();
+    document.getElementById("btnAssinarMensal").onclick=function(ev){
+      assinar(p,"mensal",ev.currentTarget);
     };
     window.scrollTo(0,0);
   }
@@ -392,11 +447,11 @@ function telaPlanos(){
     '</div><button type="button" class="voltar-planos" id="btnVoltarMensal">‹ Voltar ao mensal</button>'+
     '</div></div>';
     document.getElementById("btnVoltarMensal").onclick=function(){detalheMensal(p);};
-    document.getElementById("btnPlanoCriar").onclick=function(){
-      telaEntrada("");document.getElementById("btnCriarConta").click();
+    document.getElementById("btnPlanoCriar").onclick=function(ev){
+      assinar(p,"anual",ev.currentTarget);
     };
-    document.getElementById("btnAssinarAnual").onclick=function(){
-      telaEntrada("");document.getElementById("btnCriarConta").click();
+    document.getElementById("btnAssinarAnual").onclick=function(ev){
+      assinar(p,"anual",ev.currentTarget);
     };
     window.scrollTo(0,0);
   }
@@ -630,7 +685,9 @@ function telaEntrada(aviso){
         baseCode:data.baseCode||data.companyCode,
         companyName:data.companyName||nome};
       salvarSessao(); aba = "checklists"; detalhe = null;
-      telaPainel(); carregarFuncionarios(); carregarChecklists(false);
+      if(!(await continuarPlanoGuardado())){
+        telaPainel(); carregarFuncionarios(); carregarChecklists(false);
+      }
     }catch(e){
       alert("Não consegui criar: " + erroSimples(e));
       btn.disabled = false; btn.textContent = "CRIAR CONTA";
@@ -683,9 +740,11 @@ function telaEntrada(aviso){
         companyName:data.companyName||data.companyCode||data.baseCode};
       salvarSessao();
       aba = "checklists"; detalhe = null;
-      telaPainel();
-      carregarFuncionarios();
-      carregarChecklists(false);
+      if(!(await continuarPlanoGuardado())){
+        telaPainel();
+        carregarFuncionarios();
+        carregarChecklists(false);
+      }
     }catch(e){
       mostrarErro(erroSimples(e));
     }finally{
@@ -730,8 +789,10 @@ function telaPainel(){
       return '<button type="button" class="aba'+(aba===a[0]?" on":"")+
         '" data-aba="'+a[0]+'">'+a[1]+'</button>';
     }).join("") + '</div>' +
+    '<button type="button" class="btn" id="btnPlanosPainel" style="margin-bottom:14px">Planos e assinatura</button>' +
     '<div id="conteudo"></div></main>';
   ligarSair();
+  document.getElementById("btnPlanosPainel").onclick = telaPlanos;
   app.querySelectorAll("[data-aba]").forEach(function(b){
     b.onclick = function(){
       aba = b.dataset.aba; detalhe = null; telaPainel();
@@ -1984,11 +2045,18 @@ async function carregarContas(){
 
 /* ================= início ================= */
 sessao = lerSessao();
+var retornoPagamento = /[?&]pagamento=retorno/.test(location.search);
+if(retornoPagamento && window.history && history.replaceState)
+  history.replaceState(null, "", location.pathname);
 if(sessao && sessao.kind==="dono"){ telaDono(); }
 else if(sessao){
   telaPainel();
   carregarFuncionarios();
   carregarChecklists(false);
+  if(retornoPagamento)
+    alert("Voltou do Mercado Pago. Se o pagamento foi aprovado, a liberação entra em instantes.");
+}else if(retornoPagamento){
+  telaEntrada("Voltou do Mercado Pago. Entre na conta da empresa para conferir a liberação.");
 }else{
   telaEntrada(sessaoDescartada
     ? "Entre de novo para continuar. Foi uma correção no acesso." : "");
