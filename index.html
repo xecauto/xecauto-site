@@ -578,6 +578,12 @@ function telaPainel(){
   });
   desenharAba();
 }
+function naBase(item){
+  var st = String(item.status||"").toLowerCase();
+  if(st==="finalizado" || st==="entregue" || st==="cancelada") return false;
+  return String(item.destination||"").toLowerCase().indexOf("base")>=0 ||
+    st.indexOf("base")>=0 || st.indexOf("aguardando")>=0;
+}
 function situacao(item){
   var st = String(item.status||"").toLowerCase();
   var stage = String(item.stage||"").toLowerCase();
@@ -1435,8 +1441,11 @@ function desenharDetalhe(c){
       fotosHtml +
       '<div class="linha-botoes">' +
         '<button type="button" class="bigbtn" id="btnPdf">BAIXAR PDF</button>' +
+        (naBase(item) ?
+          '<button type="button" class="btn" id="btnTransferir">Transferir</button>' : '') +
         '<button type="button" class="btn" id="btnApagarOs">Apagar checklist</button>' +
       '</div>' +
+      '<div id="listaTransferir"></div>' +
     '</div>';
   document.getElementById("btnVoltar").onclick = function(){
     detalhe = null; aba = detalheVolta; telaPainel();
@@ -1460,6 +1469,48 @@ function desenharDetalhe(c){
       document.body.appendChild(ov);
     };
   });
+  var btnTransf = document.getElementById("btnTransferir");
+  if(btnTransf) btnTransf.onclick = async function(){
+    var caixa = document.getElementById("listaTransferir");
+    if(caixa.innerHTML){ caixa.innerHTML = ""; return; }
+    caixa.innerHTML = '<p class="small">Carregando prestadores...</p>';
+    if(funcionarios===null) await carregarFuncionarios();
+    if(!document.getElementById("listaTransferir")) return;
+    var lista = (funcionarios||[]).filter(function(f){
+      return f.active!==false && f.name &&
+        String(f.inviteStatus||"")!=="aguardando";
+    });
+    caixa.innerHTML = '<h2>Quem vai entregar?</h2>' +
+      (lista.length ? lista.map(function(f){
+        return '<button type="button" class="item" data-transferir="'+
+          esc(f.employeeId||f.id||"")+'" data-nome="'+esc(f.name)+'">' +
+          '<span class="os">'+esc(f.name)+'</span>' +
+          (f.slot ? '<br><span class="small">nº '+esc(f.slot)+'</span>' : '') +
+          '</button>';
+      }).join("")
+      : '<p class="small">Nenhum prestador ativo.</p>');
+    caixa.querySelectorAll("[data-transferir]").forEach(function(b){
+      b.onclick = async function(){
+        caixa.querySelectorAll("button").forEach(function(x){ x.disabled = true; });
+        try{
+          await resolverIds(item);
+          await pedir("assignBaseVehicle", Object.assign(authGestor(), {
+            serverChecklistId:item.serverChecklistId||"",
+            clientChecklistId:item.clientChecklistId||"",
+            os:item.os||"",
+            employeeId:b.dataset.transferir,
+            assignToEmployeeId:b.dataset.transferir,
+            stage:"coleta"}), 60000);
+          item.responsibleEmployeeName = b.dataset.nome;
+          caixa.innerHTML = '<p class="alert">Transferido para '+
+            esc(b.dataset.nome)+'. Ele aceita no aplicativo, em Arquivos e receber.</p>';
+        }catch(e){
+          if(!tratarErro(e)) alert("Não consegui transferir: " + erroSimples(e));
+          caixa.querySelectorAll("button").forEach(function(x){ x.disabled = false; });
+        }
+      };
+    });
+  };
   document.getElementById("btnApagarOs").onclick = async function(ev){
     if(!confirm("Você realmente deseja fazer isso? Isso será irreversível"))
       return;
