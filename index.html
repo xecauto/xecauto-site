@@ -241,10 +241,66 @@ details{margin:16px 0}
 summary{font-weight:800;cursor:pointer;padding:8px 0}
 .socialName{display:block;color:var(--muted);font-weight:700;margin:12px 0 6px}
 @media(max-width:560px){.topo img{height:34px}.topo .empresa{font-size:16px}}
+
+/* ---------- suporte ---------- */
+textarea{font:inherit;color:var(--text);background:linear-gradient(180deg,#14181e,#1b2028);
+border:1px solid #5a6472;border-radius:16px;padding:16px 18px;width:100%;outline:none;
+box-shadow:inset 0 2px 6px rgba(0,0,0,.55);resize:vertical;min-height:110px}
+textarea::placeholder{color:#9aa5b3}
+textarea:focus{border-color:#8b96a6}
+.btn-suporte{position:fixed;right:16px;bottom:16px;z-index:900;display:flex;align-items:center;gap:9px;
+border:1px solid #ff5a5f;border-radius:999px;padding:14px 22px;font-size:18px;font-weight:800;color:#fff;
+background:linear-gradient(180deg,#f02a30,#d71920 55%,#b30d14);
+box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 24px rgba(0,0,0,.55)}
+.suporte-fundo{position:fixed;inset:0;z-index:950;background:rgba(5,7,10,.72);
+display:flex;align-items:flex-end;justify-content:center;padding:14px;overflow-y:auto}
+.suporte-card{width:min(460px,100%);background:linear-gradient(180deg,#262c36,#1b2029);
+border:1px solid #4a525f;border-radius:22px;padding:22px;margin:auto 0;
+box-shadow:0 24px 60px rgba(0,0,0,.65);display:flex;flex-direction:column;gap:13px}
+.suporte-card h2{margin:0;font-size:26px}
+.suporte-card label{font-weight:700;color:var(--muted);font-size:14px;display:block;margin-bottom:-6px}
+.suporte-fotos{display:flex;flex-wrap:wrap;gap:10px}
+.suporte-foto{position:relative;width:76px;height:76px}
+.suporte-foto img{width:76px;height:76px;object-fit:cover;border-radius:14px;border:1px solid #5a6472}
+.suporte-foto button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;
+border:0;background:#d71920;color:#fff;font-weight:900;line-height:1}
+.btn-enviar-suporte{width:100%;border:0;border-radius:16px;padding:17px;font-size:19px;
+font-weight:800;letter-spacing:.06em;color:#fff;background:linear-gradient(180deg,#35b866,#1d9e4b 55%,#157a38);
+box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 18px rgba(0,0,0,.45)}
+.btn-enviar-suporte:disabled{opacity:.55}
 </style>
 <script src="https://www.google.com/recaptcha/api.js?render=explicit" async defer></script></head>
 <body>
 <div id="app"></div>
+<button type="button" class="btn-suporte" id="btnSuporte" aria-label="Abrir suporte">
+<span aria-hidden="true">🎧</span> Suporte</button>
+<div class="suporte-fundo" id="suporteFundo" hidden>
+  <form class="suporte-card" id="formSuporte" novalidate>
+    <h2>Suporte</h2>
+    <p class="small" style="margin:0">Conte o problema que a gente responde no seu e-mail.</p>
+    <label for="supEmpresa">Empresa</label>
+    <input id="supEmpresa" maxlength="120" autocomplete="organization" placeholder="Nome da empresa">
+    <label for="supEmail">Seu e-mail</label>
+    <input id="supEmail" type="email" maxlength="200" autocomplete="email" placeholder="voce@empresa.com.br">
+    <label for="supTitulo">Título</label>
+    <select id="supTitulo">
+      <option>Problema no aplicativo</option>
+      <option>Pagamento</option>
+      <option>Cadastro</option>
+      <option>Outro</option>
+    </select>
+    <label for="supDescricao">Descrição</label>
+    <textarea id="supDescricao" maxlength="4000" placeholder="Qual o problema?"></textarea>
+    <input type="file" id="supFotoInput" accept="image/jpeg,image/png,image/webp" multiple hidden>
+    <button type="button" class="btn" id="btnSupFoto">📷 Adicionar fotos</button>
+    <div class="suporte-fotos" id="supFotos"></div>
+    <p class="alert" id="supErro" hidden></p>
+    <p class="okmsg" id="supOk" hidden></p>
+    <button type="submit" class="btn-enviar-suporte" id="btnSupEnviar">ENVIAR</button>
+    <button type="button" class="linkbtn" id="btnSupFechar">‹ Voltar</button>
+  </form>
+</div>
+
 <script>
 "use strict";
 /* Painel da empresa no site. Servidor: mesmo Apps Script do app.
@@ -2154,8 +2210,114 @@ async function carregarContas(){
   }
 }
 
+
+/* ================= suporte (todas as telas) ================= */
+var supFotos = []; /* {name,mime,dataBase64,url} ja reduzidas */
+function supEl(id){ return document.getElementById(id); }
+function supMostrarErro(msg){
+  var e = supEl("supErro"); e.textContent = msg; e.hidden = !msg;
+  if(msg) supEl("supOk").hidden = true;
+}
+function supDesenharFotos(){
+  var box = supEl("supFotos"); box.innerHTML = "";
+  supFotos.forEach(function(f, i){
+    var d = document.createElement("div"); d.className = "suporte-foto";
+    var img = document.createElement("img"); img.src = f.url; img.alt = "Foto anexada";
+    var b = document.createElement("button"); b.type = "button"; b.textContent = "×";
+    b.setAttribute("aria-label","Remover foto");
+    b.onclick = function(){ supFotos.splice(i,1); supDesenharFotos(); };
+    d.appendChild(img); d.appendChild(b); box.appendChild(d);
+  });
+  supEl("btnSupFoto").textContent = supFotos.length
+    ? "📷 Adicionar fotos (" + supFotos.length + " de 5)" : "📷 Adicionar fotos";
+}
+function supReduzirFoto(file){
+  return new Promise(function(resolve, reject){
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){
+      try{
+        var max = 1280, w = img.naturalWidth, h = img.naturalHeight;
+        var escala = Math.min(1, max / Math.max(w, h));
+        w = Math.max(1, Math.round(w * escala));
+        h = Math.max(1, Math.round(h * escala));
+        var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        cv.getContext("2d").drawImage(img, 0, 0, w, h);
+        var dataUrl = cv.toDataURL("image/jpeg", 0.82);
+        URL.revokeObjectURL(url);
+        resolve({name:(file.name||"foto.jpg").replace(/\.[^.]+$/,"") + ".jpg",
+          mime:"image/jpeg", dataBase64:dataUrl.split(",")[1], url:dataUrl});
+      }catch(e){ URL.revokeObjectURL(url); reject(e); }
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("foto")); };
+    img.src = url;
+  });
+}
+function abrirSuporte(){
+  supMostrarErro("");
+  if(sessao && sessao.kind === "gestor" && !supEl("supEmpresa").value)
+    supEl("supEmpresa").value = sessao.companyName || "";
+  supEl("suporteFundo").hidden = false;
+}
+function fecharSuporte(){ supEl("suporteFundo").hidden = true; }
+function iniciarSuporte(){
+  supEl("btnSuporte").onclick = abrirSuporte;
+  supEl("btnSupFechar").onclick = fecharSuporte;
+  supEl("suporteFundo").addEventListener("click", function(ev){
+    if(ev.target === this) fecharSuporte();
+  });
+  supEl("btnSupFoto").onclick = function(){ supEl("supFotoInput").click(); };
+  supEl("supFotoInput").onchange = async function(){
+    var files = Array.prototype.slice.call(this.files || []);
+    this.value = "";
+    supMostrarErro("");
+    for(var i = 0; i < files.length; i++){
+      if(supFotos.length >= 5){ supMostrarErro("Máximo de 5 fotos."); break; }
+      if(["image/jpeg","image/png","image/webp"].indexOf(files[i].type) < 0){
+        supMostrarErro("Foto em formato não aceito. Mande JPG, PNG ou WebP.");
+        continue;
+      }
+      try{ supFotos.push(await supReduzirFoto(files[i])); }
+      catch(e){ supMostrarErro("Uma foto não abriu. Tente outra."); }
+      supDesenharFotos();
+    }
+  };
+  supEl("formSuporte").onsubmit = async function(ev){
+    ev.preventDefault();
+    var empresa = supEl("supEmpresa").value.trim();
+    var email = supEl("supEmail").value.trim();
+    var titulo = supEl("supTitulo").value;
+    var descricao = supEl("supDescricao").value.trim();
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){
+      supMostrarErro("Digite um e-mail válido para respondermos."); return;
+    }
+    if(!descricao){ supMostrarErro("Conte qual é o problema."); return; }
+    var btn = supEl("btnSupEnviar");
+    btn.disabled = true; btn.textContent = "ENVIANDO...";
+    supMostrarErro("");
+    try{
+      var payload = {company:empresa, email:email, title:titulo,
+        description:descricao,
+        photos:supFotos.map(function(f){
+          return {name:f.name, mime:f.mime, dataBase64:f.dataBase64}; })};
+      if(sessao && sessao.kind === "gestor")
+        Object.assign(payload, authGestor());
+      await pedir("supportRequest", payload, 60000);
+      supEl("supOk").textContent = "Recebido! Responderemos em até 1 dia útil.";
+      supEl("supOk").hidden = false;
+      supEl("supDescricao").value = "";
+      supFotos = []; supDesenharFotos();
+    }catch(e){
+      supMostrarErro(erroSimples(e));
+    }finally{
+      btn.disabled = false; btn.textContent = "ENVIAR";
+    }
+  };
+}
+
 /* ================= início ================= */
 sessao = lerSessao();
+iniciarSuporte();
 var retornoPagamento = /[?&]pagamento=retorno/.test(location.search);
 if(retornoPagamento && window.history && history.replaceState)
   history.replaceState(null, "", location.pathname);
