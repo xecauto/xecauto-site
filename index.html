@@ -119,6 +119,7 @@ height:84px;padding:7px 10px 7px 7px}.btn-planos .bp-mao{width:50px;height:64px}
 .detalhe li{display:flex;align-items:center;gap:14px;font-size:clamp(17px,4.8vw,21px);margin:16px 0}
 .detalhe li i{flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:#1d9e4b;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:900}
 .btn-economia{width:100%;border:1.5px solid #2e9e5b;background:#0d3d24;color:#8fe6ae;font-weight:900;font-size:clamp(17px,4.8vw,21px);border-radius:14px;padding:17px 10px;cursor:pointer}
+.btn-assinar{width:100%;border:0;background:#e63946;color:#fff;font-weight:900;font-size:clamp(19px,5.4vw,24px);letter-spacing:.04em;border-radius:14px;padding:19px 10px;margin-top:12px;cursor:pointer;box-shadow:0 0 22px rgba(230,57,70,.45)}
 .voltar-planos{display:block;margin:22px auto 0;background:none;border:0;color:#d6dce6;font-size:17px;cursor:pointer}
 
 /* ---------- painel ---------- */
@@ -367,10 +368,14 @@ function telaPlanos(){
     '<div class="equiv-grande">cobrança mensal</div><hr><ul>'+
     itens.map(function(x){return '<li><i>✓</i>'+x+'</li>';}).join("")+'</ul>'+
     '<button type="button" class="btn-economia" id="btnVerAnual">Ver anual economize 20% →</button>'+
+    '<button type="button" class="btn-assinar" id="btnAssinarMensal">ASSINAR AGORA</button>'+
     '</div><button type="button" class="voltar-planos" id="btnVoltarPlanos">‹ Voltar aos planos</button>'+
     '</div></div>';
     document.getElementById("btnVoltarPlanos").onclick=lista;
     document.getElementById("btnVerAnual").onclick=function(){detalheAnual(p);};
+    document.getElementById("btnAssinarMensal").onclick=function(){
+      telaEntrada("");document.getElementById("btnCriarConta").click();
+    };
     window.scrollTo(0,0);
   }
   function detalheAnual(p){
@@ -383,10 +388,14 @@ function telaPlanos(){
     '<div class="equiv-grande">equivale a R$ '+p.equiv+'/mês</div><hr><ul>'+
     itens.map(function(x){return '<li><i>✓</i>'+x+'</li>';}).join("")+'</ul>'+
     '<button type="button" class="btn-economia" id="btnPlanoCriar">Economize R$ '+economia+' no ano</button>'+
+    '<button type="button" class="btn-assinar" id="btnAssinarAnual">ASSINAR AGORA</button>'+
     '</div><button type="button" class="voltar-planos" id="btnVoltarMensal">‹ Voltar ao mensal</button>'+
     '</div></div>';
     document.getElementById("btnVoltarMensal").onclick=function(){detalheMensal(p);};
     document.getElementById("btnPlanoCriar").onclick=function(){
+      telaEntrada("");document.getElementById("btnCriarConta").click();
+    };
+    document.getElementById("btnAssinarAnual").onclick=function(){
       telaEntrada("");document.getElementById("btnCriarConta").click();
     };
     window.scrollTo(0,0);
