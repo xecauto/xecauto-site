@@ -1546,6 +1546,7 @@ function desenharContas(){
   if(!c) return;
   var termo = buscaDono.trim().toLowerCase();
   var lista = (contasDono||[]).filter(function(a){
+    if(String(a.accountType||"").toLowerCase()==="prestador") return false;
     if(!termo) return true;
     return String(a.companyName||"").toLowerCase().indexOf(termo)>=0 ||
       String(a.baseCode||a.companyCode||"").toLowerCase().indexOf(termo)>=0;
@@ -1554,8 +1555,8 @@ function desenharContas(){
     (contasErro ? '<p class="alert">'+esc(contasErro)+'</p>' : '') +
     (contasDono===null ? '<div class="card"><p class="small">Carregando contas...</p></div>'
       : lista.length ? lista.map(function(a){
-          var tipo = String(a.accountType||"").toLowerCase()==="prestador"
-            ? "Prestador" : "Empresa";
+          var ehPrestador = String(a.accountType||"").toLowerCase()==="prestador";
+          var tipo = ehPrestador ? "Prestador" : "Empresa";
           var desat = Number(a.outdatedEmployees || a.employeesOutdated ||
             a.outdatedCount || a.outdated || 0);
           var funcs = a.employeesActive!=null
@@ -1573,17 +1574,18 @@ function desenharContas(){
               esc(a.baseCode||a.companyCode||"—")+'</b></div>' +
             '<div class="row"><span>Tipo</span><b>'+tipo+'</b></div>' +
             '<div class="row"><span>Situação</span><b>'+
-              esc(situacaoConta(a))+'</b></div>' +
-            (a.trialEndsAt ? '<div class="row"><span>Teste até</span><b>'+
+              esc(ehPrestador ? (a.active===false ? "Suspensa" : "Ativa") : situacaoConta(a))+'</b></div>' +
+            (!ehPrestador && a.trialEndsAt ? '<div class="row"><span>Teste até</span><b>'+
               esc(fmtDia(a.trialEndsAt))+'</b></div>' : '') +
-            (a.paidUntil ? '<div class="row"><span>Liberada até</span><b>'+
+            (!ehPrestador && a.paidUntil ? '<div class="row"><span>Liberada até</span><b>'+
               esc(fmtDia(a.paidUntil))+'</b></div>' : '') +
             '<div class="row"><span>Funcionários</span><b>'+esc(funcs)+'</b></div>' +
             '<div class="row"><span>Checklists</span><b>'+esc(oss)+'</b></div>' +
             (a.email ? '<div class="row"><span>E-mail</span><b>'+esc(a.email)+'</b></div>' : '') +
             '<div class="linha-botoes">' +
+              (ehPrestador ? '' :
               '<button type="button" class="btn" data-dono-acao="extend_30" data-codigo="'+
-                esc(a.companyCode||a.baseCode||"")+'">Liberar +30 dias</button>' +
+                esc(a.companyCode||a.baseCode||"")+'">Liberar +30 dias</button>') +
               (a.active===false
                 ? '<button type="button" class="btn" data-dono-acao="activate" data-codigo="'+
                     esc(a.companyCode||a.baseCode||"")+'">Ativar</button>'
