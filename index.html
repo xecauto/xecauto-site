@@ -1580,9 +1580,59 @@ function desenharContas(){
               esc(fmtDia(a.paidUntil))+'</b></div>' : '') +
             '<div class="row"><span>Funcionários</span><b>'+esc(funcs)+'</b></div>' +
             '<div class="row"><span>Checklists</span><b>'+esc(oss)+'</b></div>' +
+            (a.email ? '<div class="row"><span>E-mail</span><b>'+esc(a.email)+'</b></div>' : '') +
+            '<div class="linha-botoes">' +
+              '<button type="button" class="btn" data-dono-acao="extend_30" data-codigo="'+
+                esc(a.companyCode||a.baseCode||"")+'">Liberar +30 dias</button>' +
+              (a.active===false
+                ? '<button type="button" class="btn" data-dono-acao="activate" data-codigo="'+
+                    esc(a.companyCode||a.baseCode||"")+'">Ativar</button>'
+                : '<button type="button" class="btn" data-dono-acao="suspend" data-codigo="'+
+                    esc(a.companyCode||a.baseCode||"")+'">Suspender</button>') +
+              '<button type="button" class="btn" data-dono-acao="recovery" data-codigo="'+
+                esc(a.companyCode||a.baseCode||"")+'">Código de recuperação</button>' +
+            '</div>' +
+            '<p class="okmsg" data-dono-msg="'+esc(a.companyCode||a.baseCode||"")+'" hidden></p>' +
           '</div>';
         }).join("")
       : '<div class="card"><p class="small">Nenhuma empresa encontrada.</p></div>');
+  var botoes = c.querySelectorAll("[data-dono-acao]");
+  for(var i=0;i<botoes.length;i++){
+    botoes[i].onclick = function(){ acaoContaDono(this); };
+  }
+}
+async function acaoContaDono(btn){
+  var codigo = btn.getAttribute("data-codigo") || "";
+  var acao = btn.getAttribute("data-dono-acao") || "";
+  var textos = {extend_30:"Liberar mais 30 dias para "+codigo+"?",
+    suspend:"Suspender a conta "+codigo+"? Ela para de entrar até ativar de novo.",
+    activate:"Ativar a conta "+codigo+"?",
+    recovery:"Gerar código de recuperação de "+codigo+"? O código antigo para de valer."};
+  if(!confirm(textos[acao] || "Confirmar?")) return;
+  var msg = document.querySelector('[data-dono-msg="'+codigo+'"]');
+  btn.disabled = true;
+  var rotulo = btn.textContent;
+  btn.textContent = "Aguarde...";
+  try{
+    if(acao==="recovery"){
+      var d = await pedir("ownerRecoveryCode",
+        {ownerToken:sessao.ownerToken, companyCode:codigo}, 30000);
+      if(msg){
+        msg.hidden = false;
+        msg.textContent = "Código de recuperação de "+codigo+": "+
+          (d.recoveryCode || d.code || "");
+      }
+      btn.disabled = false; btn.textContent = rotulo;
+    }else{
+      await pedir("ownerUpdateAccount",
+        {ownerToken:sessao.ownerToken, companyCode:codigo, operation:acao}, 30000);
+      contasDono = null;
+      await carregarContas();
+    }
+  }catch(e){
+    if(msg){ msg.hidden = false; msg.textContent = erroSimples(e); }
+    btn.disabled = false; btn.textContent = rotulo;
+  }
 }
 async function carregarContas(){
   if(!sessao || sessao.kind!=="dono" || contasCarregando) return;
