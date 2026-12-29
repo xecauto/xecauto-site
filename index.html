@@ -121,6 +121,50 @@ height:84px;padding:7px 10px 7px 7px}.btn-planos .bp-mao{width:50px;height:64px}
 .btn-economia{width:100%;border:1.5px solid #2e9e5b;background:#0d3d24;color:#8fe6ae;font-weight:900;font-size:clamp(17px,4.8vw,21px);border-radius:14px;padding:17px 10px;cursor:pointer}
 .btn-assinar{width:100%;border:0;background:#e63946;color:#fff;font-weight:900;font-size:clamp(19px,5.4vw,24px);letter-spacing:.04em;border-radius:14px;padding:19px 10px;margin-top:12px;cursor:pointer;box-shadow:0 0 22px rgba(230,57,70,.45)}
 .voltar-planos{display:block;margin:22px auto 0;background:none;border:0;color:#d6dce6;font-size:17px;cursor:pointer}
+/* ---------- pagamento ---------- */
+.pagamento{width:min(520px,100%);margin:0 auto;text-align:center}
+.pagamento .logo-p{height:64px;max-width:82%;object-fit:contain;mix-blend-mode:screen}
+.pagamento h1{font-size:clamp(30px,8vw,40px);margin:22px 0 6px}
+.pagamento .sub{color:#aeb8c8;font-size:17px;margin:0 0 24px}
+.pag-card{background:#12161e;border:1px solid #39424f;border-radius:16px;
+padding:18px;text-align:left;display:flex;justify-content:space-between;
+align-items:center;gap:14px;margin-bottom:24px}
+.pag-card .rotulo{color:#aeb8c8;font-size:13px;letter-spacing:.08em}
+.pag-card .nome{font-size:clamp(21px,6vw,27px);font-weight:900;margin:3px 0}
+.pag-card .periodo{color:#aeb8c8;font-size:16px}
+.pag-card .preco{text-align:right;white-space:nowrap}
+.pag-card .preco b{font-size:clamp(34px,10vw,48px);font-weight:900;line-height:1}
+.pag-card .preco .rs,.pag-card .preco .por{color:#aeb8c8;font-size:17px}
+.pag-card .selo-cobranca{display:inline-block;margin-top:8px;border:1.5px solid #2e9e5b;
+background:#0d3d24;color:#8fe6ae;font-weight:700;font-size:14px;
+border-radius:999px;padding:4px 14px}
+.pagamento .forma-titulo{text-align:left;font-size:19px;font-weight:800;margin:0 0 12px}
+.pag-opcao{display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+background:#12161e;border:1.5px solid #39424f;border-radius:16px;
+padding:16px 18px;margin:0 0 12px;color:#fff;cursor:pointer}
+.pag-opcao.sel{border-color:#2e9e5b;background:#16211c}
+.pag-opcao:disabled{opacity:.6;cursor:default}
+.pag-opcao .icone{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;
+font-size:34px;line-height:1}
+.pag-opcao .icone.pix{color:#2fd4c4}
+.pag-opcao .icone.cartao{border:1px solid #39424f;border-radius:12px;font-size:24px}
+.pag-opcao .meio{flex:1;min-width:0}
+.pag-opcao .meio b{display:block;font-size:21px}
+.pag-opcao .meio span{color:#aeb8c8;font-size:15px}
+.pag-opcao .recomendado{color:#8fe6ae;font-size:15px;white-space:nowrap}
+.pag-opcao .marca{flex:0 0 30px;width:30px;height:30px;border-radius:50%;
+border:2px solid #5a6472;display:grid;place-items:center;color:#fff;
+font-weight:900;font-size:16px}
+.pag-opcao.sel .marca{background:#1d9e4b;border-color:#1d9e4b}
+.pag-nota{color:#aeb8c8;font-size:14px;margin:2px 0 18px}
+.pag-seguro{color:#d6dce6;font-size:16px;margin:18px 0}
+.btn-pagar{width:100%;border:0;border-radius:14px;padding:19px 10px;cursor:pointer;
+background:linear-gradient(180deg,#2fbf5f,#1d9e4b 55%,#147a38);color:#fff;
+font-weight:900;font-size:clamp(19px,5.4vw,24px);letter-spacing:.03em;
+box-shadow:0 0 22px rgba(29,158,75,.45)}
+.btn-pagar:disabled{opacity:.55;cursor:default}
+.pag-selos{color:#aeb8c8;font-size:15px;margin-top:18px}
+.pag-selos .diamante{color:#37c8e8}
 
 /* ---------- painel ---------- */
 .topo{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;
@@ -334,6 +378,17 @@ function tratarErro(e, onde){
 /* ================= entrada ================= */
 
 
+var PLANOS = [
+  {id:"individual",nome:"Individual",mes:"9,95",ano:"95,52",equiv:"7,96",acessos:"1 acesso"},
+  {id:"equipe_start",nome:"Equipe Start",mes:"14,95",ano:"143,52",equiv:"11,96",acessos:"Até 3 acessos"},
+  {id:"equipe_pro",nome:"Equipe Pro",mes:"19,95",ano:"191,52",equiv:"15,96",acessos:"Até 5 acessos"},
+  {id:"empresarial",nome:"Empresarial",mes:"29,95",ano:"287,52",equiv:"23,96",acessos:"Até 10 acessos"},
+  {id:"empresarial_plus",nome:"Empresarial Plus",mes:"44,95",ano:"431,52",equiv:"35,96",acessos:"Acessos ilimitados"}
+];
+function planoPorId(id){
+  for(var i=0;i<PLANOS.length;i++) if(PLANOS[i].id===id) return PLANOS[i];
+  return null;
+}
 var PLANO_KEY = "xecautoPlanoEscolhido";
 function guardarPlano(p, periodo){
   try{ localStorage.setItem(PLANO_KEY, JSON.stringify(
@@ -348,6 +403,7 @@ function planoGuardado(){
 }
 function limparPlano(){ try{ localStorage.removeItem(PLANO_KEY); }catch(e){} }
 async function irParaPagamento(plan, period, btn){
+  var rotulo = btn ? btn.textContent : "";
   if(btn){ btn.disabled = true; btn.textContent = "ABRINDO PAGAMENTO..."; }
   try{
     var data = await pedir("createSubscription",
@@ -360,13 +416,72 @@ async function irParaPagamento(plan, period, btn){
     return true;
   }catch(e){
     alert("Não consegui abrir o pagamento: " + erroSimples(e));
-    if(btn){ btn.disabled = false; btn.textContent = "ASSINAR AGORA"; }
+    if(btn){ btn.disabled = false; btn.textContent = rotulo || "ASSINAR AGORA"; }
     return false;
   }
 }
-function assinar(p, periodo, btn){
+function telaPagamento(p, periodo, voltar){
+  var anual = periodo === "anual";
+  var preco = anual ? p.ano : p.mes;
+  var forma = "pix";
+  app.innerHTML='<div class="planos-tela"><div class="pagamento">'+
+  '<img class="logo-p" src="logo.png" alt="Xecauto">'+
+  '<h1>Pagamento</h1><p class="sub">Finalize seu plano para continuar.</p>'+
+  '<div class="pag-card"><div><div class="rotulo">PLANO SELECIONADO</div>'+
+  '<div class="nome">'+esc(p.nome)+'</div>'+
+  '<div class="periodo">'+(anual?"Anual":"Mensal")+'</div></div>'+
+  '<div class="preco"><span class="rs">R$ </span><b>'+preco+'</b>'+
+  '<span class="por">/'+(anual?"ano":"mês")+'</span><br>'+
+  '<span class="selo-cobranca">Cobrança '+(anual?"anual":"mensal")+'</span></div></div>'+
+  '<p class="forma-titulo">Forma de pagamento</p>'+
+  '<button type="button" class="pag-opcao sel" id="pagPix" aria-pressed="true">'+
+  '<span class="icone pix">◆</span><span class="meio"><b>Pix</b>'+
+  '<span>Aprovação imediata</span></span>'+
+  '<span class="recomendado">Recomendado</span><span class="marca">✓</span></button>'+
+  '<button type="button" class="pag-opcao" id="pagCartao" aria-pressed="false">'+
+  '<span class="icone cartao">▭</span><span class="meio"><b>Cartão</b>'+
+  '<span>Crédito ou débito</span></span><span class="marca"></span></button>'+
+  '<p class="pag-nota">Você confirma o pagamento no Mercado Pago. '+
+  'Nenhum dado do cartão fica aqui.</p>'+
+  '<p class="pag-seguro">🔒 Pagamento seguro e criptografado.</p>'+
+  '<button type="button" class="btn-pagar" id="btnPagar">🔒 PAGAR • R$ '+preco+'</button>'+
+  '<p class="pag-selos"><span class="diamante">◆</span> &nbsp;|&nbsp; '+
+  '🔒 Site seguro &nbsp;·&nbsp; Mercado Pago</p>'+
+  '<button type="button" class="voltar-planos" id="btnPagVoltar">‹ Voltar</button>'+
+  '</div></div>';
+  function escolher(nova){
+    forma = nova;
+    var pix = document.getElementById("pagPix");
+    var cartao = document.getElementById("pagCartao");
+    pix.classList.toggle("sel", forma==="pix");
+    cartao.classList.toggle("sel", forma==="cartao");
+    pix.setAttribute("aria-pressed", forma==="pix" ? "true" : "false");
+    cartao.setAttribute("aria-pressed", forma==="cartao" ? "true" : "false");
+    pix.querySelector(".marca").textContent = forma==="pix" ? "✓" : "";
+    cartao.querySelector(".marca").textContent = forma==="cartao" ? "✓" : "";
+  }
+  document.getElementById("pagPix").onclick=function(){ escolher("pix"); };
+  document.getElementById("pagCartao").onclick=function(){ escolher("cartao"); };
+  document.getElementById("btnPagVoltar").onclick=function(){
+    if(voltar) voltar(); else telaPlanos();
+  };
+  document.getElementById("btnPagar").onclick=async function(ev){
+    var btn = ev.currentTarget;
+    document.getElementById("pagPix").disabled = true;
+    document.getElementById("pagCartao").disabled = true;
+    document.getElementById("btnPagVoltar").disabled = true;
+    var ok = await irParaPagamento(p.id, periodo, btn);
+    if(!ok){
+      document.getElementById("pagPix").disabled = false;
+      document.getElementById("pagCartao").disabled = false;
+      document.getElementById("btnPagVoltar").disabled = false;
+    }
+  };
+  window.scrollTo(0,0);
+}
+function assinar(p, periodo, btn, voltar){
   if(sessao && sessao.kind==="gestor"){
-    irParaPagamento(p.id, periodo, btn);
+    telaPagamento(p, periodo, voltar);
     return;
   }
   if(sessao && sessao.kind==="dono"){
@@ -381,21 +496,17 @@ function assinar(p, periodo, btn){
 async function continuarPlanoGuardado(){
   var v = planoGuardado();
   if(!v || !sessao || sessao.kind!=="gestor") return false;
-  var ok = await irParaPagamento(v.plan, v.period, null);
-  if(!ok){
+  var p = planoPorId(v.plan);
+  if(!p){ limparPlano(); return false; }
+  telaPagamento(p, v.period, function(){
+    limparPlano();
     telaPainel(); carregarFuncionarios(); carregarChecklists(false);
-  }
+  });
   return true;
 }
 
 function telaPlanos(){
-  var planos=[
-    {id:"individual",nome:"Individual",mes:"9,95",ano:"95,52",equiv:"7,96",acessos:"1 acesso"},
-    {id:"equipe_start",nome:"Equipe Start",mes:"14,95",ano:"143,52",equiv:"11,96",acessos:"Até 3 acessos"},
-    {id:"equipe_pro",nome:"Equipe Pro",mes:"19,95",ano:"191,52",equiv:"15,96",acessos:"Até 5 acessos"},
-    {id:"empresarial",nome:"Empresarial",mes:"29,95",ano:"287,52",equiv:"23,96",acessos:"Até 10 acessos"},
-    {id:"empresarial_plus",nome:"Empresarial Plus",mes:"44,95",ano:"431,52",equiv:"35,96",acessos:"Acessos ilimitados"}
-  ];
+  var planos = PLANOS;
   function lista(){
     app.innerHTML='<div class="planos-tela"><div class="planos">'+
     '<img class="logo-p" src="logo.png" alt="Xecauto">'+
@@ -429,7 +540,7 @@ function telaPlanos(){
     document.getElementById("btnVoltarPlanos").onclick=lista;
     document.getElementById("btnVerAnual").onclick=function(){detalheAnual(p);};
     document.getElementById("btnAssinarMensal").onclick=function(ev){
-      assinar(p,"mensal",ev.currentTarget);
+      assinar(p,"mensal",ev.currentTarget,function(){detalheMensal(p);});
     };
     window.scrollTo(0,0);
   }
@@ -448,10 +559,10 @@ function telaPlanos(){
     '</div></div>';
     document.getElementById("btnVoltarMensal").onclick=function(){detalheMensal(p);};
     document.getElementById("btnPlanoCriar").onclick=function(ev){
-      assinar(p,"anual",ev.currentTarget);
+      assinar(p,"anual",ev.currentTarget,function(){detalheAnual(p);});
     };
     document.getElementById("btnAssinarAnual").onclick=function(ev){
-      assinar(p,"anual",ev.currentTarget);
+      assinar(p,"anual",ev.currentTarget,function(){detalheAnual(p);});
     };
     window.scrollTo(0,0);
   }
