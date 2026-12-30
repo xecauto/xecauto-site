@@ -405,6 +405,7 @@ var filtroPrestador = "";   /* "vaga|nome" */
 var listaOs = [], listaOsTotal = null, listaOsMais = false, listaOsErro = "", listaOsCarregando = false;
 var baseVeiculos = null, baseErro = "";
 var funcionarios = null, funcErro = "", funcCarregando = false, verHistoricoFunc = false;
+var planoUso = null; /* {planName, accessLimit, accessUsed} vindo do servidor */
 var vagaAberta = null, abrindoVaga = false;
 var detalhe = null, detalheErro = "", detalheCarregando = false, detalheVolta = "checklists";
 var contasDono = null, contasErro = "", contasCarregando = false, buscaDono = "";
@@ -1300,7 +1301,19 @@ function desenharFuncionarios(c){
     '<div class="linha-botoes" style="margin:0 0 14px">' +
     '<button type="button" class="btn" id="btnAtualizarFunc">' +
     (funcCarregando ? "Carregando..." : "Atualizar") + '</button></div>' +
-    (funcErro ? '<p class="alert">'+esc(funcErro)+'</p>' : '') +
+    (!verHistoricoFunc && planoUso && planoUso.accessLimit!=null
+      ? '<p class="small" style="margin:0 0 14px"><b>'+
+        esc(planoUso.accessUsed!=null ? planoUso.accessUsed : ativos.length)+
+        ' de '+esc(planoUso.accessLimit)+' acessos do plano</b>'+
+        (planoUso.planName ? ' ('+esc(planoUso.planName)+')' : '')+'</p>'
+      : (!verHistoricoFunc && planoUso && planoUso.planName
+        ? '<p class="small" style="margin:0 0 14px"><b>Plano '+
+          esc(planoUso.planName)+': acessos ilimitados</b></p>' : '')) +
+    (funcErro ? '<p class="alert">'+esc(funcErro)+'</p>' +
+      (/plano|acessos|upgrade/i.test(funcErro)
+        ? '<div class="linha-botoes" style="margin:0 0 14px">'+
+          '<button type="button" class="btn" id="btnVerPlanosFunc">'+
+          'Planos e assinatura</button></div>' : '') : '') +
     (verHistoricoFunc ? '<h1>Histórico de funcionários desligados</h1>' : '') +
     (funcionarios===null ? '<div class="card"><p class="small">Carregando...</p></div>'
       : mostrar.length ? mostrar.map(function(f){
@@ -1327,6 +1340,8 @@ function desenharFuncionarios(c){
     '<div class="centro" style="margin-top:18px"><button type="button" class="linkbtn" id="btnHistoricoFunc">'+
     (verHistoricoFunc ? "Voltar para funcionários" : "Histórico")+'</button></div>';
   document.getElementById("btnAtualizarFunc").onclick = carregarFuncionarios;
+  var btnVerPlanos = document.getElementById("btnVerPlanosFunc");
+  if(btnVerPlanos) btnVerPlanos.onclick = telaPlanos;
   var btnAbrir = document.getElementById("btnAbrirVaga");
   if(btnAbrir) btnAbrir.onclick = abrirVaga;
   var btnCopiar = document.getElementById("btnCopiarVaga");
@@ -1438,6 +1453,9 @@ async function carregarFuncionarios(){
     try{ data = await pedirSupabase("listEmployees"); }catch(e){ data = null; }
     if(!data) data = await pedir("listEmployees", authGestor(), 60000);
     funcionarios = Array.isArray(data.employees) ? data.employees : [];
+    planoUso = (data.accessLimit!==undefined || data.planName)
+      ? {planName:data.planName||"", accessLimit:data.accessLimit,
+         accessUsed:data.accessUsed} : planoUso;
     var vistos={}; funcionarios=funcionarios.filter(function(f){var k=String(parseInt(f.slot||f.vaga,10)||f.id||f.name); if(vistos[k])return false; vistos[k]=1; return true;});
     salvarCache();
   }catch(e){
@@ -2301,6 +2319,12 @@ function desenharContas(){
             '<div class="row"><span>Código da base</span><b>'+
               esc(a.baseCode||a.companyCode||"—")+'</b></div>' +
             '<div class="row"><span>Tipo</span><b>'+tipo+'</b></div>' +
+            (a.planName ? '<div class="row"><span>Plano</span><b>'+
+              esc(a.planName)+
+              (a.accessLimit!=null
+                ? ' ('+esc(a.accessUsed!=null?a.accessUsed:0)+' de '+
+                  esc(a.accessLimit)+' acessos)'
+                : ' (ilimitado)')+'</b></div>' : '') +
             '<div class="row"><span>Situação</span><b>'+
               esc(ehPrestador ? (a.active===false ? "Suspensa" : "Ativa") : situacaoConta(a))+'</b></div>' +
             (!ehPrestador ? '<div class="row"><span>Expiração</span><b>'+
