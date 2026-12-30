@@ -2715,14 +2715,11 @@ async function acaoContaDono(btn){
     suspend:"Suspender a conta "+codigo+"? Ela para de entrar até ativar de novo.",
     activate:"Ativar a conta "+codigo+"?",
     recovery:"Gerar código de recuperação de "+codigo+"? O código antigo para de valer."};
-  var confirmacao = "";
-  if(acao==="delete"){
-    if(!confirm("Apagar a empresa "+codigo+" de vez? Funcionários, checklists e acessos dela somem. Isso será irreversível.")) return;
-    confirmacao = prompt("Para confirmar, digite o código da base: "+codigo) || "";
-    if(confirmacao.trim().toUpperCase()!==codigo.toUpperCase()){
-      alert("Código diferente. Nada foi apagado."); return;
-    }
-  }else if(!confirm(textos[acao] || "Confirmar?")) return;
+  /* Por enquanto apagar empresa vai direto, sem confirmação, por
+   * ordem dele (2026-12-30). Depois volta a confirmação dupla:
+   * confirm de irreversível + digitar o código da base. */
+  var confirmacao = codigo;
+  if(acao!=="delete" && !confirm(textos[acao] || "Confirmar?")) return;
   var msg = document.querySelector('[data-dono-msg="'+codigo+'"]');
   btn.disabled = true;
   var rotulo = btn.textContent;
