@@ -286,6 +286,9 @@ font-size:34px;line-height:1}
 border:2px solid #8a7f7f;display:grid;place-items:center;color:#fff;
 font-weight:900;font-size:16px}
 .pag-opcao.sel .marca{background:#1d9e4b;border-color:#1d9e4b}
+.pag-teste{border:1.5px solid #2e9e5b;background:rgba(13,61,36,.88);
+color:#c9f5d8;border-radius:12px;padding:13px 15px;font-size:16px;
+font-weight:700;margin:0 0 18px}
 .pag-nota{color:#cfc7c7;font-size:14px;margin:2px 0 16px}
 .pag-seguro{color:#ded6d6;font-size:16px;margin:16px 0}
 .btn-pagar{width:100%;border:1px solid #57d98a;border-radius:10px;padding:18px 10px;cursor:pointer;
@@ -635,6 +638,7 @@ function telaPagamento(p, periodo, voltar){
   '<div class="preco"><span class="rs">R$ </span><b>'+preco+'</b>'+
   '<span class="por">/'+(anual?"ano":"mês")+'</span><br>'+
   '<span class="selo-cobranca">Cobrança '+(anual?"anual":"mensal")+'</span></div></div>'+
+  '<p class="pag-teste" id="pagTeste" hidden></p>'+
   '<p class="forma-titulo">Forma de pagamento</p>'+
   '<button type="button" class="pag-opcao sel" id="pagPix" aria-pressed="true">'+
   '<span class="icone pix">◆</span><span class="meio"><b>Pix</b>'+
@@ -680,6 +684,22 @@ function telaPagamento(p, periodo, voltar){
     }
   };
   window.scrollTo(0,0);
+  /* Em teste gratis, a primeira cobranca e so no fim do teste.
+     A data vem do servidor (trialFirstChargeAt); sem ela, sem aviso. */
+  if(sessao && sessao.kind==="gestor"){
+    pedir("managerStatus", authGestor(), 30000).then(function(data){
+      var quando = data && data.company && data.company.trialFirstChargeAt;
+      var el = document.getElementById("pagTeste");
+      if(!quando || !el) return;
+      var d = new Date(quando);
+      if(isNaN(d.getTime()) || d.getTime() <= Date.now()) return;
+      var dd = String(d.getDate()).padStart(2,"0");
+      var mm = String(d.getMonth()+1).padStart(2,"0");
+      el.textContent = "Você está no teste grátis. A primeira cobrança é só em "+
+        dd+"/"+mm+"/"+d.getFullYear()+".";
+      el.hidden = false;
+    }).catch(function(){});
+  }
 }
 function assinar(p, periodo, btn, voltar){
   if(sessao && sessao.kind==="gestor"){
