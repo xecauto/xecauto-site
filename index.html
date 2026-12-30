@@ -318,6 +318,25 @@ main{max-width:980px;margin:0 auto;padding:18px 16px 48px}
 .aba{flex:1;min-width:130px;border:1px solid var(--line);border-radius:14px;padding:13px 8px;
 font-weight:800;color:var(--text);background:linear-gradient(180deg,#3c4452,#2a3039)}
 .aba.on{background:linear-gradient(180deg,#f02a30,#c11119);border-color:#ff5a5f;color:#fff}
+.dono-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.dono-num{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
+border-radius:16px;padding:14px 8px;text-align:center}
+.dono-num b{display:block;font-size:26px;line-height:1.1}
+.dono-num span{font-size:12px;color:var(--muted);font-weight:700}
+.dono-barras{display:flex;align-items:flex-end;gap:8px;height:120px;margin-top:12px}
+.dono-barra{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.dono-barra i{display:block;width:100%;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#f87171,#b91c1c);min-height:4px}
+.dono-barra.hoje i{background:linear-gradient(180deg,#4ade80,#15803d)}
+.dono-barra span{font-size:11px;color:var(--muted);font-weight:700}
+.dono-barra b{font-size:13px}
+.dono-disco{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.dono-legenda{flex:1;min-width:150px}
+.dono-legenda div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;
+border-bottom:1px solid rgba(255,255,255,.07)}
+.dono-legenda i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}
+.dono-barra-espaco{background:rgba(255,255,255,.12);height:10px;border-radius:8px;overflow:hidden;margin:6px 0 12px}
+.dono-barra-espaco i{display:block;height:100%;background:linear-gradient(90deg,#4ade80,#facc15);border-radius:8px}
+@media(max-width:560px){.dono-grid{grid-template-columns:repeat(2,1fr)}.aba{min-width:96px}}
 .card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);
 border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 8px 18px rgba(0,0,0,.35)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
@@ -466,7 +485,8 @@ var vagaAberta = null, abrindoVaga = false;
 var detalhe = null, detalheErro = "", detalheCarregando = false, detalheVolta = "checklists";
 var contasDono = null, contasErro = "", contasCarregando = false, buscaDono = "";
 var funcsDono = {}, funcsDonoAberto = "";
-var abaDono = "empresas";
+var abaDono = "visao";
+var painelDono = null, painelDonoErro = "", painelDonoCarregando = false;
 var errosDono = null, errosErro = "", errosCarregando = false;
 var perfil = null, perfilErro = "", perfilMsg = "", perfilCarregando = false,
   perfilSalvando = false;
@@ -572,7 +592,7 @@ function sair(aviso){
   sessao = null; salvarSessao();
   aba="checklists"; detalhe=null; listaOs=[]; baseVeiculos=null;
   funcionarios=null; contasDono=null; perfil=null; vagaAberta=null;
-  abaDono="empresas"; errosDono=null; errosErro=""; funcsDono={}; funcsDonoAberto="";
+  abaDono="visao"; painelDono=null; errosDono=null; errosErro=""; funcsDono={}; funcsDonoAberto="";
   telaEntrada(aviso||"");
 }
 function tratarErro(e, onde){
@@ -2175,24 +2195,27 @@ function situacaoConta(a){
   return mapa[st] || (st ? st : "—");
 }
 function telaDono(){
-  var abas = [["empresas","Empresas"],["erros","Erros"]];
-  app.innerHTML = topo("Contas Xecauto") + '<main>' +
+  var abas = [["visao","Visão geral"],["movimento","Movimento"],
+    ["empresas","Empresas"],["servidor","Servidor"],["erros","Erros"]];
+  var corpo = "";
+  if(abaDono==="empresas"){
+    corpo = '<div class="card">' +
+      '<label style="margin-top:0">Buscar empresa</label>' +
+      '<input id="buscaDono" type="text" placeholder="Nome ou código da base" ' +
+        'value="'+esc(buscaDono)+'" autocomplete="off">' +
+      '<div class="linha-botoes"><button type="button" class="btn" ' +
+        'id="btnAtualizarContas">'+(contasCarregando?"Carregando...":"Atualizar")+
+        '</button></div></div><div id="listaContas"></div>';
+  }else if(abaDono==="erros"){
+    corpo = '<div id="listaErros"></div>';
+  }else{
+    corpo = '<div id="painelDonoBox"></div>';
+  }
+  app.innerHTML = topo("👑 Painel do dono") + '<main>' +
     '<div class="abas">' + abas.map(function(a){
       return '<button type="button" class="aba'+(abaDono===a[0]?" on":"")+
         '" data-aba-dono="'+a[0]+'">'+a[1]+'</button>';
-    }).join("") + '</div>' +
-    (abaDono==="erros"
-      ? '<div id="listaErros"></div>'
-      : '<div class="card">' +
-          '<label style="margin-top:0">Buscar empresa</label>' +
-          '<input id="buscaDono" type="text" placeholder="Nome ou código da base" ' +
-            'value="'+esc(buscaDono)+'" autocomplete="off">' +
-          '<div class="linha-botoes"><button type="button" class="btn" ' +
-            'id="btnAtualizarContas">'+(contasCarregando?"Carregando...":"Atualizar")+
-            '</button></div>' +
-        '</div>' +
-        '<div id="listaContas"></div>') +
-    '</main>';
+    }).join("") + '</div>' + corpo + '</main>';
   ligarSair();
   app.querySelectorAll("[data-aba-dono]").forEach(function(b){
     b.onclick = function(){ abaDono = b.dataset.abaDono; telaDono(); };
@@ -2202,12 +2225,190 @@ function telaDono(){
     if(errosDono===null && !errosCarregando) carregarErros();
     return;
   }
-  document.getElementById("btnAtualizarContas").onclick = carregarContas;
-  document.getElementById("buscaDono").oninput = function(ev){
-    buscaDono = ev.target.value; desenharContas();
-  };
-  desenharContas();
-  if(contasDono===null && !contasCarregando) carregarContas();
+  if(abaDono==="empresas"){
+    document.getElementById("btnAtualizarContas").onclick = carregarContas;
+    document.getElementById("buscaDono").oninput = function(ev){
+      buscaDono = ev.target.value; desenharContas();
+    };
+    desenharContas();
+    if(contasDono===null && !contasCarregando) carregarContas();
+    return;
+  }
+  desenharPainelDono();
+  if(painelDono===null && !painelDonoCarregando) carregarPainelDono();
+}
+function fmtReais(v){
+  return "R$ " + Number(v||0).toFixed(2).replace(".",",");
+}
+function fmtBytes(v){
+  v = Number(v||0);
+  if(v >= 1024*1024*1024) return (v/(1024*1024*1024)).toFixed(1).replace(".",",")+" GB";
+  if(v >= 1024*1024) return (v/(1024*1024)).toFixed(1).replace(".",",")+" MB";
+  if(v >= 1024) return Math.round(v/1024)+" KB";
+  return Math.round(v)+" B";
+}
+function donoNum(valor, rotulo, cor){
+  return '<div class="dono-num"><b'+(cor?' style="color:'+cor+'"':'')+'>'+
+    esc(valor)+'</b><span>'+esc(rotulo)+'</span></div>';
+}
+function donoDisco(titulo, partes){
+  var total = partes.reduce(function(s,p){ return s+Number(p[1]||0); },0);
+  var cores = ["#ef4444","#4ade80","#facc15","#38bdf8","#c084fc"];
+  var circulo, acumulado = 0, raio = 52, circ = 2*Math.PI*raio;
+  if(!total){
+    circulo = '<circle cx="70" cy="70" r="'+raio+'" fill="none" '+
+      'stroke="rgba(255,255,255,.15)" stroke-width="22"/>';
+  }else{
+    circulo = partes.map(function(p,i){
+      var frac = Number(p[1]||0)/total;
+      var seg = '<circle cx="70" cy="70" r="'+raio+'" fill="none" stroke="'+
+        cores[i%cores.length]+'" stroke-width="22" stroke-dasharray="'+
+        (frac*circ).toFixed(1)+' '+circ.toFixed(1)+'" stroke-dashoffset="'+
+        (-acumulado*circ).toFixed(1)+'" transform="rotate(-90 70 70)"/>';
+      acumulado += frac;
+      return seg;
+    }).join("");
+  }
+  return '<div class="card"><h2 style="margin-top:0">'+esc(titulo)+'</h2>'+
+    '<div class="dono-disco"><svg width="140" height="140" viewBox="0 0 140 140" '+
+    'role="img" aria-label="'+esc(titulo)+'">'+circulo+
+    '<text x="70" y="76" text-anchor="middle" fill="#fff" font-size="24" '+
+    'font-weight="800">'+total+'</text></svg>'+
+    '<div class="dono-legenda">'+partes.map(function(p,i){
+      return '<div><span><i style="background:'+cores[i%cores.length]+
+        '"></i>'+esc(p[0])+'</span><b>'+Number(p[1]||0)+'</b></div>';
+    }).join("")+'</div></div></div>';
+}
+function desenharPainelDono(){
+  var c = document.getElementById("painelDonoBox");
+  if(!c) return;
+  var atualizar = '<div class="linha-botoes" style="margin:0 0 14px">'+
+    '<button type="button" class="btn" id="btnAtualizarPainel"'+
+    (painelDonoCarregando?" disabled":"")+'>'+
+    (painelDonoCarregando?"Carregando...":"Atualizar")+'</button></div>';
+  if(painelDono===null){
+    c.innerHTML = atualizar + (painelDonoErro
+      ? '<p class="alert">'+esc(painelDonoErro)+'</p>'
+      : '<div class="card"><p class="small">Carregando...</p></div>');
+  }else if(abaDono==="visao"){
+    var h = painelDono.hoje || {};
+    var icones = {checklist:"🟢",sms:"🔵",email:"🔵",empresa:"🟣",
+      pagamento:"💰",erro:"🔴",backup:"💾"};
+    c.innerHTML = atualizar +
+      (painelDono.erroRepetido
+        ? '<p class="alert">⚠️ Erro repetido: '+
+          esc(painelDono.erroRepetido.message||"erro no aplicativo")+
+          ' ('+Number(painelDono.erroRepetido.count||0)+' vezes). '+
+          'Detalhe na aba Erros.</p>' : '') +
+      '<div class="dono-grid">'+
+        donoNum(h.checklists||0,"Checklists hoje")+
+        donoNum(h.sms||0,"SMS hoje")+
+        donoNum(h.emails||0,"E-mails hoje")+
+        donoNum(h.empresas||0,"Empresas")+
+        donoNum(h.testeVencendo||0,"Teste vencendo","#facc15")+
+        donoNum(fmtReais(h.recebidoMes),"Recebido no mês","#4ade80")+
+      '</div>'+
+      '<div class="card"><h2 style="margin-top:0">Últimos movimentos</h2>'+
+      ((painelDono.linhaTempo||[]).length
+        ? painelDono.linhaTempo.map(function(e){
+            return '<div class="row"><span>'+(icones[e.tipo]||"•")+' '+
+              esc(e.texto)+'</span><b>'+esc(fmtDataSP(e.at))+'</b></div>';
+          }).join("")
+        : '<p class="small">Nenhum movimento ainda.</p>')+
+      '<p class="small">Só número e movimento do sistema. Sem foto, placa, '+
+      'nome de cliente ou localização.</p></div>';
+  }else if(abaDono==="movimento"){
+    var barras = painelDono.barras || [];
+    var maior = Math.max(1, Math.max.apply(null,
+      barras.map(function(b){ return Number(b.total||0); }).concat([1])));
+    var sem = painelDono.semana || {}, mes = painelDono.mes || {};
+    var env = painelDono.enviosDisco || {}, emp = painelDono.empresasDisco || {};
+    c.innerHTML = atualizar +
+      '<div class="dono-grid">'+
+        donoNum(sem.checklists||0,"Checklists na semana")+
+        donoNum(mes.checklists||0,"Checklists no mês")+
+        donoNum(fmtReais(mes.recebido),"Recebido no mês","#4ade80")+
+        donoNum(sem.sms||0,"SMS na semana")+
+        donoNum(sem.emails||0,"E-mails na semana")+
+        donoNum((mes.sms||0)+(mes.emails||0),"Envios no mês")+
+      '</div>'+
+      '<div class="card"><h2 style="margin-top:0">Checklists por dia</h2>'+
+      '<div class="dono-barras">'+barras.map(function(b,i){
+        var dia = String(b.dia||"").slice(8,10)+"/"+String(b.dia||"").slice(5,7);
+        return '<div class="dono-barra'+(i===barras.length-1?" hoje":"")+'">'+
+          '<b>'+Number(b.total||0)+'</b><i style="height:'+
+          Math.max(4, Math.round(Number(b.total||0)/maior*78))+'px"></i>'+
+          '<span>'+(i===barras.length-1?"hoje":dia)+'</span></div>';
+      }).join("")+'</div></div>'+
+      donoDisco("Envios por canal", [["SMS",env.sms||0],["E-mail",env.email||0]])+
+      '<p class="small">Compartilhado pelo aparelho não passa pelo servidor, '+
+      'então não entra no disco.</p>'+
+      donoDisco("Empresas por situação", [["Em teste",emp.teste||0],
+        ["Pagando",emp.pagando||0],["Vencidas/suspensas",emp.vencidas||0],
+        ["Legado sem vencimento",emp.legado||0]]);
+  }else if(abaDono==="servidor"){
+    var sv = painelDono.servidor || {};
+    var pct = Math.min(100, Number(sv.bancoBytesEstimado||0)/
+      Math.max(1,Number(sv.bancoLimiteBytes||1))*100);
+    var cont = sv.contagens || {};
+    c.innerHTML = atualizar +
+      '<div class="card"><h2 style="margin-top:0">Banco de dados</h2>'+
+      '<div class="row"><span>Espaço estimado dos dados</span><b>'+
+        fmtBytes(sv.bancoBytesEstimado)+' de '+fmtBytes(sv.bancoLimiteBytes)+
+        ' do plano grátis</b></div>'+
+      '<div class="dono-barra-espaco"><i style="width:'+
+        Math.max(1,pct).toFixed(1)+'%"></i></div>'+
+      '<p class="small">Estimativa dos dados guardados. O total do banco '+
+      'inclui índices e sistema, então o número real é um pouco maior.</p>'+
+      Object.keys(cont).map(function(t){
+        return '<div class="row"><span>'+esc(t)+'</span><b>'+
+          Number(cont[t]||0)+' registros</b></div>';
+      }).join("")+'</div>'+
+      '<div class="card"><h2 style="margin-top:0">Drive</h2>'+
+      '<div class="row"><span>Arquivos de checklist</span><b>'+
+        Number(sv.driveArquivos||0)+'</b></div>'+
+      '<div class="row"><span>PDFs</span><b>'+Number(sv.drivePdfs||0)+'</b></div>'+
+      '<div class="row"><span>Pacotes</span><b>'+Number(sv.drivePacotes||0)+'</b></div>'+
+      '<div class="row"><span>Fotos</span><b>'+Number(sv.driveFotos||0)+'</b></div>'+
+      '<div class="row"><span>Backups guardados</span><b>'+
+        (sv.backupArquivos==null?"não consegui contar":Number(sv.backupArquivos))+
+        '</b></div>'+
+      (sv.backupBytes!=null
+        ? '<div class="row"><span>Tamanho dos backups</span><b>'+
+          fmtBytes(sv.backupBytes)+'</b></div>' : '')+
+      '<p class="small">A cota total da conta Drive não é medida aqui, '+
+      'para não inventar número.</p></div>'+
+      '<div class="card"><h2 style="margin-top:0">Tráfego e backup</h2>'+
+      '<div class="row"><span>Chamadas ao servidor hoje</span><b>'+
+        Number(sv.trafegoHoje||0)+'</b></div>'+
+      '<div class="row"><span>Chamadas na semana</span><b>'+
+        Number(sv.trafegoSemana||0)+'</b></div>'+
+      '<div class="row"><span>Último backup</span><b>'+
+        esc(sv.ultimoBackupAt ? fmtDataSP(sv.ultimoBackupAt) : "ainda não")+
+        '</b></div>'+
+      (sv.backupErro ? '<p class="alert">Backup com erro: '+
+        esc(sv.backupErro)+'</p>' : '')+
+      '<p class="small">Tráfego e pagamentos contando desde '+
+        esc(painelDono.countingSince ? fmtDataSP(painelDono.countingSince) : "hoje")+
+        '. Antes disso não havia contador.</p></div>';
+  }
+  var btn = document.getElementById("btnAtualizarPainel");
+  if(btn) btn.onclick = function(){ painelDono = null; carregarPainelDono(); };
+}
+async function carregarPainelDono(){
+  if(!sessao || sessao.kind!=="dono" || painelDonoCarregando) return;
+  painelDonoCarregando = true; painelDonoErro = "";
+  desenharPainelDono();
+  try{
+    painelDono = await pedir("ownerDashboard",
+      {ownerToken:sessao.ownerToken}, 60000);
+  }catch(e){
+    painelDonoErro = "Não consegui carregar o painel. " + erroSimples(e);
+  }finally{
+    painelDonoCarregando = false;
+    if(sessao && sessao.kind==="dono" &&
+      ["visao","movimento","servidor"].indexOf(abaDono)>=0) desenharPainelDono();
+  }
 }
 /* Data/hora sempre no fuso de Sao Paulo, nao no do aparelho. */
 function fmtDataSP(v){
@@ -2288,6 +2489,11 @@ function desenharErros(){
             '<span style="font-size:17px;font-weight:800;word-break:break-word">'+
               esc(e.message || "Erro sem mensagem")+'</span>' +
             '<span class="tag red">'+vezes+(vezes===1?" vez":" vezes")+'</span>' +
+            (e.kind ? '<span class="tag warn">'+esc({
+              email_nao_enviado:"E-mail não enviado",
+              sms_nao_enviado:"SMS não enviado",
+              checklist_nao_subiu:"Checklist não subiu"}[e.kind] || e.kind)+
+              '</span>' : '') +
             (telaAcao ? '<div class="row"><span>Tela / ação</span><b>'+
               esc(telaAcao)+'</b></div>' : '') +
             (fmtDataSP(e.firstAt) ? '<div class="row"><span>Primeira vez</span><b>'+
