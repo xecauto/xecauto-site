@@ -320,6 +320,8 @@ var vagaAberta = null, abrindoVaga = false;
 var detalhe = null, detalheErro = "", detalheCarregando = false, detalheVolta = "checklists";
 var contasDono = null, contasErro = "", contasCarregando = false, buscaDono = "";
 var funcsDono = {}, funcsDonoAberto = "";
+var abaDono = "empresas";
+var errosDono = null, errosErro = "", errosCarregando = false;
 var perfil = null, perfilErro = "", perfilMsg = "", perfilCarregando = false,
   perfilSalvando = false;
 
@@ -424,6 +426,7 @@ function sair(aviso){
   sessao = null; salvarSessao();
   aba="checklists"; detalhe=null; listaOs=[]; baseVeiculos=null;
   funcionarios=null; contasDono=null; perfil=null; vagaAberta=null;
+  abaDono="empresas"; errosDono=null; errosErro=""; funcsDono={}; funcsDonoAberto="";
   telaEntrada(aviso||"");
 }
 function tratarErro(e, onde){
@@ -687,9 +690,9 @@ function telaEntrada(aviso){
         'id="btnDonoVoltar">Voltar</button></div>' +
     '</div>' +
     '<div class="centro" style="margin-top:18px"><a class="btn" ' +
-      'href="checklist-v0-52.apk" download ' +
+      'href="checklist-v0-53.apk" download ' +
       'style="display:inline-block;text-decoration:none">' +
-      'Baixar aplicativo 0.52</a></div>' +
+      'Baixar aplicativo 0.53</a></div>' +
     '<div class="box" id="boxRecuperar" hidden>' +
       '<p class="small">Digite o e-mail cadastrado. Enviamos um código para ele.</p>' +
       '<input id="recEmail" type="email" placeholder="E-mail cadastrado" ' +
@@ -1216,7 +1219,7 @@ function desenharFuncionarios(c){
             '<div class="row"><span>Vaga</span><b>'+esc(f.slot||"—")+'</b></div>' +
             '<div class="row"><span>Situação</span><b>'+esc(sit)+'</b></div>' +
             '<div class="row"><span>Versão do aplicativo</span><b>'+
-              esc(versao || "—")+'</b></div>' +
+              esc(versao || "sem versão ainda")+'</b></div>' +
             (f.active!==false ?
               '<div class="linha-botoes"><button type="button" class="btn" data-desligar="'+
               esc(f.employeeId||"")+'" data-slot="'+esc(f.slot||"")+
@@ -1986,23 +1989,188 @@ function situacaoConta(a){
   return mapa[st] || (st ? st : "—");
 }
 function telaDono(){
+  var abas = [["empresas","Empresas"],["erros","Erros"]];
   app.innerHTML = topo("Contas Xecauto") + '<main>' +
-    '<div class="card">' +
-      '<label style="margin-top:0">Buscar empresa</label>' +
-      '<input id="buscaDono" type="text" placeholder="Nome ou código da base" ' +
-        'value="'+esc(buscaDono)+'" autocomplete="off">' +
-      '<div class="linha-botoes"><button type="button" class="btn" ' +
-        'id="btnAtualizarContas">'+(contasCarregando?"Carregando...":"Atualizar")+
-        '</button></div>' +
-    '</div>' +
-    '<div id="listaContas"></div></main>';
+    '<div class="abas">' + abas.map(function(a){
+      return '<button type="button" class="aba'+(abaDono===a[0]?" on":"")+
+        '" data-aba-dono="'+a[0]+'">'+a[1]+'</button>';
+    }).join("") + '</div>' +
+    (abaDono==="erros"
+      ? '<div id="listaErros"></div>'
+      : '<div class="card">' +
+          '<label style="margin-top:0">Buscar empresa</label>' +
+          '<input id="buscaDono" type="text" placeholder="Nome ou código da base" ' +
+            'value="'+esc(buscaDono)+'" autocomplete="off">' +
+          '<div class="linha-botoes"><button type="button" class="btn" ' +
+            'id="btnAtualizarContas">'+(contasCarregando?"Carregando...":"Atualizar")+
+            '</button></div>' +
+        '</div>' +
+        '<div id="listaContas"></div>') +
+    '</main>';
   ligarSair();
+  app.querySelectorAll("[data-aba-dono]").forEach(function(b){
+    b.onclick = function(){ abaDono = b.dataset.abaDono; telaDono(); };
+  });
+  if(abaDono==="erros"){
+    desenharErros();
+    if(errosDono===null && !errosCarregando) carregarErros();
+    return;
+  }
   document.getElementById("btnAtualizarContas").onclick = carregarContas;
   document.getElementById("buscaDono").oninput = function(ev){
     buscaDono = ev.target.value; desenharContas();
   };
   desenharContas();
   if(contasDono===null && !contasCarregando) carregarContas();
+}
+/* Data/hora sempre no fuso de Sao Paulo, nao no do aparelho. */
+function fmtDataSP(v){
+  var t = typeof v === "number" ? v : Date.parse(v||"");
+  if(!t) return "";
+  try{
+    return new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",
+      day:"2-digit",month:"2-digit",year:"numeric",
+      hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(t))
+      .replace(",","");
+  }catch(e){ return fmtData(t); }
+}
+/* versions/devices: objeto de contagem {"0.53":3} ou lista
+   ["0.53","0.53"] / [{version:"0.53",count:3}]. Resume os dois. */
+function resumoContagem(v){
+  var pares = [];
+  function juntar(rotulo, n){
+    rotulo = String(rotulo==null?"":rotulo).trim();
+    if(!rotulo) return;
+    for(var i=0;i<pares.length;i++)
+      if(pares[i][0]===rotulo){ pares[i][1] += n; return; }
+    pares.push([rotulo,n]);
+  }
+  if(Array.isArray(v)){
+    v.forEach(function(item){
+      if(item && typeof item==="object"){
+        var rotulo = item.version || item.device || item.name ||
+          item.model || item.value || item.label || "";
+        var n = Number(item.count!=null ? item.count : 1);
+        juntar(rotulo, isNaN(n) ? 1 : n);
+      }else juntar(item, 1);
+    });
+  }else if(v && typeof v==="object"){
+    Object.keys(v).forEach(function(k){
+      var n = Number(v[k]);
+      juntar(k, isNaN(n) ? 1 : n);
+    });
+  }else if(v) juntar(v, 1);
+  if(!pares.length) return "";
+  var textos = pares.slice(0,6).map(function(par){
+    return par[0] + (par[1]>1 ? " ("+par[1]+"×)" : "");
+  });
+  if(pares.length>6) textos.push("+"+(pares.length-6));
+  return textos.join(", ");
+}
+function desenharErros(){
+  var c = document.getElementById("listaErros");
+  if(!c) return;
+  var lista = errosDono || [];
+  c.innerHTML =
+    '<div class="linha-botoes" style="margin:0 0 14px">' +
+    '<button type="button" class="btn" id="btnAtualizarErros"'+
+      (errosCarregando?" disabled":"")+'>'+
+      (errosCarregando?"Carregando...":"Atualizar")+'</button>' +
+    (lista.length
+      ? '<button type="button" class="btn" id="btnLimparErros" ' +
+        'style="border-color:#e10600;color:#ff8a80">Limpar todos</button>'
+      : '') +
+    '</div>' +
+    (errosErro ? '<p class="alert">'+esc(errosErro)+'</p>' : '') +
+    (errosDono===null
+      ? (errosErro ? '' :
+          '<div class="card"><p class="small">Carregando...</p></div>')
+      : lista.length ? lista.map(function(e,i){
+          var telaAcao = [e.screen, e.action].filter(Boolean).join(" • ");
+          var versoes = resumoContagem(e.versions);
+          var aparelhos = resumoContagem(e.devices);
+          var empresa = e.lastCompany && typeof e.lastCompany==="object"
+            ? (e.lastCompany.name || e.lastCompany.companyName ||
+               e.lastCompany.code || "")
+            : e.lastCompany;
+          var onde = [empresa,
+            e.lastSlot!=null && e.lastSlot!=="" ? "vaga "+e.lastSlot : ""]
+            .filter(Boolean).join(" • ");
+          var vezes = e.count!=null ? Number(e.count) : 1;
+          if(isNaN(vezes)) vezes = 1;
+          return '<div class="card">' +
+            '<span style="font-size:17px;font-weight:800;word-break:break-word">'+
+              esc(e.message || "Erro sem mensagem")+'</span>' +
+            '<span class="tag red">'+vezes+(vezes===1?" vez":" vezes")+'</span>' +
+            (telaAcao ? '<div class="row"><span>Tela / ação</span><b>'+
+              esc(telaAcao)+'</b></div>' : '') +
+            (fmtDataSP(e.firstAt) ? '<div class="row"><span>Primeira vez</span><b>'+
+              esc(fmtDataSP(e.firstAt))+'</b></div>' : '') +
+            (fmtDataSP(e.lastAt) ? '<div class="row"><span>Última vez</span><b>'+
+              esc(fmtDataSP(e.lastAt))+'</b></div>' : '') +
+            (versoes ? '<div class="row"><span>Versões</span><b>'+
+              esc(versoes)+'</b></div>' : '') +
+            (aparelhos ? '<div class="row"><span>Aparelhos</span><b>'+
+              esc(aparelhos)+'</b></div>' : '') +
+            (onde ? '<div class="row"><span>Empresa / vaga</span><b>'+
+              esc(onde)+'</b></div>' : '') +
+            '<div class="linha-botoes"><button type="button" class="btn" ' +
+              'style="border-color:#e10600;color:#ff8a80" ' +
+              'data-erro-apagar="'+i+'">Apagar</button></div>' +
+          '</div>';
+        }).join("")
+      : '<div class="card"><p class="small">Nenhum erro relatado.</p></div>');
+  document.getElementById("btnAtualizarErros").onclick = carregarErros;
+  var limpar = document.getElementById("btnLimparErros");
+  if(limpar) limpar.onclick = limparErros;
+  c.querySelectorAll("[data-erro-apagar]").forEach(function(b){
+    b.onclick = function(){ apagarErro(Number(b.dataset.erroApagar), b); };
+  });
+}
+async function carregarErros(){
+  if(!sessao || sessao.kind!=="dono" || errosCarregando) return;
+  errosCarregando = true; errosErro = "";
+  desenharErros();
+  try{
+    var data = await pedir("ownerAppErrors",
+      {ownerToken:sessao.ownerToken}, 30000);
+    errosDono = Array.isArray(data.errors) ? data.errors : [];
+  }catch(e){
+    errosErro = "Não consegui carregar os erros. " + erroSimples(e);
+  }finally{
+    errosCarregando = false;
+    if(sessao && sessao.kind==="dono" && abaDono==="erros") desenharErros();
+  }
+}
+async function apagarErro(indice, btn){
+  var alvo = (errosDono||[])[indice];
+  if(!alvo) return;
+  if(!confirm("Apagar este erro da lista?")) return;
+  btn.disabled = true; btn.textContent = "Apagando...";
+  try{
+    await pedir("ownerClearAppErrors",
+      {ownerToken:sessao.ownerToken, keys:[alvo.key]}, 30000);
+    errosDono = (errosDono||[]).filter(function(e){ return e!==alvo; });
+    errosErro = "";
+    desenharErros();
+  }catch(e){
+    errosErro = "Não consegui apagar. " + erroSimples(e);
+    desenharErros();
+  }
+}
+async function limparErros(ev){
+  if(!confirm("Limpar todos os erros relatados?")) return;
+  var btn = ev.currentTarget;
+  btn.disabled = true; btn.textContent = "Limpando...";
+  try{
+    await pedir("ownerClearAppErrors",
+      {ownerToken:sessao.ownerToken}, 30000);
+    errosDono = []; errosErro = "";
+    desenharErros();
+  }catch(e){
+    errosErro = "Não consegui limpar. " + erroSimples(e);
+    desenharErros();
+  }
 }
 function desenharContas(){
   var c = document.getElementById("listaContas");
@@ -2104,7 +2272,8 @@ function desenharFuncsDono(codigo){
       : f.inviteStatus==="aguardando" ? "Aguardando entrar" : "Ativo";
     return '<div class="row"><span><b>'+esc(f.slot||"")+'</b> '+
       esc(f.name||"Sem nome")+'<br><span class="small">'+esc(sit)+
-      (f.appVersion ? ' · app '+esc(f.appVersion) : '')+'</span></span>'+
+      (f.appVersion ? ' · versão '+esc(f.appVersion)
+        : ' · sem versão ainda')+'</span></span>'+
       '<button type="button" class="btn" style="border-color:#e10600;color:#ff8a80" '+
       'data-dono-apagar-func="'+esc(f.id||f.employeeId||"")+'" data-codigo="'+esc(codigo)+
       '" data-vaga="'+esc(f.slot||"")+'" data-nome="'+esc(f.name||"")+
