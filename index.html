@@ -1212,7 +1212,8 @@ function telaPainel(){
 }
 function naBase(item){
   var st = String(item.status||"").toLowerCase();
-  if(st==="finalizado" || st==="entregue" || st==="cancelada") return false;
+  if(st==="finalizado" || st==="entregue" || st==="cancelada" ||
+     st==="cancelado") return false;
   return String(item.destination||"").toLowerCase().indexOf("base")>=0 ||
     st.indexOf("base")>=0 || st.indexOf("aguardando")>=0;
 }
@@ -1624,10 +1625,7 @@ async function carregarBase(){
     var data = null;
     try{ data = await pedirSupabase("managerChecklists"); }catch(e){ data=null; }
     if(data){
-      baseVeiculos = (data.items||[]).filter(function(it){
-        return String(it.destination||"").toLowerCase().indexOf("base")>=0 &&
-          String(it.status||"").toLowerCase().indexOf("entreg")<0;
-      });
+      baseVeiculos = (data.items||[]).filter(naBase);
       baseVeiculos.forEach(function(it){ it.createdAt = it.updatedAt; });
     }else{
       data = await pedir("managerStatus", authGestor(), 60000);
