@@ -1,7 +1,49 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Xecauto</title>
-<script>
-// Link curto do PDF: /pdf/CODIGO -> pagina de download na Edge (Supabase).
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Xecauto - PDF do checklist</title>
+<style>body{margin:0;background:#0a0a0a;color:#fff;font-family:Arial,sans-serif;
+display:flex;justify-content:center;padding:24px 16px}.card{width:100%;max-width:440px;
+background:#161616;border:1px solid #2b2b2b;border-top:6px solid #e10600;border-radius:14px;
+padding:26px 22px}input{width:100%;box-sizing:border-box;padding:15px;font-size:22px;
+font-weight:bold;text-align:center;text-transform:uppercase;border-radius:10px;border:3px solid #fff}
+button{width:100%;margin-top:18px;padding:16px;font-size:18px;font-weight:bold;color:#fff;
+background:#e10600;border:0;border-radius:10px}#erro{color:#ffd7d4;margin-top:14px}</style>
+</head><body><main class="card"><h1>Xecauto</h1><p>PDF do checklist</p>
+<div id="form">
+<label>Placa do veículo, código da OS ou código curto informado pela empresa</label>
+<input id="c" autocomplete="off" autocapitalize="characters">
+<button id="b">Baixar PDF</button><div id="erro"></div>
+<p style="color:#8a8a8a;font-size:12px">Não compartilhe este link. Ele é pessoal e tem validade.</p>
+</div>
+<div id="sem" style="display:none"><p>Esta página não existe.</p>
+<p><a href="/" style="color:#fff">Ir para o Xecauto</a></p></div>
+</main><script>
+// Pagina do link curto /pdf/CODIGO servida pelo proprio xecauto.com.br.
+// O Supabase reescreve HTML da Edge para texto puro (anti-phishing),
+// por isso a pagina mora aqui e so o download fala com a Edge.
 var EXEC='https://nhqzxkifpilcxfivhekp.supabase.co/functions/v1/api';
 var m=location.pathname.match(/^\/pdf\/([A-Za-z0-9_-]+)\/?$/);
-if(m){location.replace(EXEC+'?t='+encodeURIComponent(m[1]));}
-</script></head><body><p>Xecauto — Confiança que se comprova.</p></body></html>
+if(!m){
+  document.getElementById("form").style.display="none";
+  document.getElementById("sem").style.display="block";
+}else{
+  var code=m[1];
+  document.getElementById("b").onclick=async function(){
+   var btn=this;btn.disabled=true;btn.textContent="Baixando...";
+   try{
+    var r=await fetch(EXEC,{method:"POST",
+     headers:{"Content-Type":"application/json"},
+     body:JSON.stringify({action:"publicPdfDownload",code:code,
+      confirmation:document.getElementById("c").value})});
+    var d=await r.json();
+    if(!d.ok||!d.pdfBase64)throw new Error(d.error||"Não consegui baixar.");
+    var bin=atob(d.pdfBase64),bytes=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
+    a.download=d.filename||"checklist.pdf";a.click();
+   }catch(e){document.getElementById("erro").textContent=e.message;}
+   btn.disabled=false;btn.textContent="Baixar PDF";
+  };
+}
+</script></body></html>
