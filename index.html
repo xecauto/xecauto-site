@@ -12,10 +12,10 @@
      pagina velha por ate 10 minutos, ignorando o meta. Por isso a
      checagem abaixo busca a versao no servidor sem cache e recarrega
      uma vez sozinha quando ha versao nova. O usuario nao faz nada. -->
-<meta name="xecauto-site-version" content="2026-12-31-4">
+<meta name="xecauto-site-version" content="2026-12-31-5">
 <script>
 (function(){
-  var VERSAO = "2026-12-31-4"; /* igual ao meta acima, sempre */
+  var VERSAO = "2026-12-31-5"; /* igual ao meta acima, sempre */
   var CHAVE_ETAG = "xecautoSiteEtag:" + VERSAO;
   var CHAVE_TENT = "xecautoSiteAtualizando";
   var ultimaChecagem = 0, checando = false;
@@ -642,6 +642,13 @@ function fmtData(v){
   if(!t) return "";
   var d = new Date(t), p = function(n){return (n<10?"0":"")+n;};
   return p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear()+" "+
+    p(d.getHours())+":"+p(d.getMinutes());
+}
+function fmtBaixado(v){
+  var t = typeof v === "number" ? v : Date.parse(v||"");
+  if(!t) return "";
+  var d = new Date(t), p = function(n){return (n<10?"0":"")+n;};
+  return p(d.getDate())+"/"+p(d.getMonth()+1)+" às "+
     p(d.getHours())+":"+p(d.getMinutes());
 }
 function fmtDia(v){
@@ -2437,6 +2444,9 @@ function desenharDetalhe(c){
       (item.verificationCode ?
         '<div class="row"><span>Código de conferência</span><b>'+
         esc(item.verificationCode)+'</b></div>' : '') +
+      (item.pdfDownloadedAt ?
+        '<div class="row"><span>PDF baixado em</span><b>'+
+        esc(fmtBaixado(item.pdfDownloadedAt))+'</b></div>' : '') +
       (detalhe.avisoFotos ? '<p class="alert">'+esc(detalhe.avisoFotos)+'</p>' : '') +
       (!detalheCarregando && !fotosHtml && !detalheErro ?
         '<p class="small">Sem fotos neste checklist.</p>' : '') +
