@@ -380,6 +380,35 @@ color:#d7dee8;padding:10px 14px;font-size:16px;text-decoration:underline}
 flex-direction:column;align-items:center;justify-content:center;padding:18px}
 .overlay img{max-width:100%;max-height:82vh;border-radius:12px}
 
+/* ---------- mensagens (chat da base) ---------- */
+.bolinha-chat{display:inline-block;min-width:24px;padding:1px 7px;margin-left:7px;
+border-radius:999px;background:#fff;color:#c11119;font-size:14px;font-weight:900;
+vertical-align:1px;text-align:center}
+.aba:not(.on) .bolinha-chat{background:linear-gradient(180deg,#f02a30,#c11119);color:#fff}
+.chat-contato{display:flex;align-items:center;gap:12px}
+.chat-contato .chat-meio{flex:1;min-width:0}
+.chat-contato .chat-nome{font-size:18px;font-weight:800}
+.chat-contato .chat-ultima{display:block;color:var(--muted);font-size:14px;margin-top:2px;
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-contato .chat-quando{color:var(--muted);font-size:13px;white-space:nowrap}
+.chat-nao-lida{display:inline-block;min-width:26px;padding:2px 8px;border-radius:999px;
+background:linear-gradient(180deg,#f02a30,#c11119);color:#fff;font-weight:900;
+font-size:14px;text-align:center;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+.chat-baloes{display:flex;flex-direction:column;gap:10px;margin:14px 0}
+.balao{max-width:84%;padding:11px 14px;border-radius:18px;line-height:1.4;
+word-break:break-word;white-space:pre-wrap;box-shadow:0 5px 12px rgba(0,0,0,.3)}
+.balao.outro{align-self:flex-start;background:linear-gradient(180deg,var(--card),var(--card2));
+border:1px solid var(--line);border-bottom-left-radius:6px}
+.balao.eu{align-self:flex-end;color:#fff;border:1px solid #ff5a5f;
+background:linear-gradient(180deg,#e8262d,#b30d14);border-bottom-right-radius:6px}
+.balao .quem{display:block;font-size:13px;font-weight:800;color:var(--muted);margin-bottom:3px}
+.balao.eu .quem{color:rgba(255,255,255,.82)}
+.balao .hora{display:block;font-size:12px;color:var(--muted);margin-top:5px;text-align:right}
+.balao.eu .hora{color:rgba(255,255,255,.75)}
+.chat-enviar{display:flex;gap:10px;align-items:stretch;margin-top:6px}
+.chat-enviar input{flex:1;min-width:0}
+.chat-enviar .bigbtn{width:auto;padding:14px 22px;font-size:17px}
+
 /* ---------- personalizar empresa ---------- */
 .phoneRow{display:flex;gap:10px;align-items:stretch}
 .phoneRow input[type=tel]{flex:1;min-width:0}
@@ -490,6 +519,11 @@ var painelDono = null, painelDonoErro = "", painelDonoCarregando = false;
 var errosDono = null, errosErro = "", errosCarregando = false;
 var perfil = null, perfilErro = "", perfilMsg = "", perfilCarregando = false,
   perfilSalvando = false;
+var chatContatos = null, chatErro = "", chatCarregando = false;
+var chatAberta = null, chatMsgs = [], chatMsgsErro = "", chatBuscando = false,
+  chatEnviando = false, chatPendente = null;
+var chatNaoLidas = 0, chatTimer = null, chatContadorTimer = null,
+  chatContadorBuscando = false;
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
   return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -590,8 +624,11 @@ function sair(aviso){
   if(sessao && sessao.kind==="dono")
     pedir("ownerLogout",{ownerToken:sessao.ownerToken},15000).catch(function(){});
   sessao = null; salvarSessao();
+  pararChat();
   aba="checklists"; detalhe=null; listaOs=[]; baseVeiculos=null;
   funcionarios=null; contasDono=null; perfil=null; vagaAberta=null;
+  chatContatos=null; chatErro=""; chatAberta=null; chatMsgs=[];
+  chatMsgsErro=""; chatNaoLidas=0; chatPendente=null;
   abaDono="visao"; painelDono=null; errosDono=null; errosErro=""; funcsDono={}; funcsDonoAberto="";
   telaEntrada(aviso||"");
 }
@@ -893,8 +930,8 @@ function telaEntrada(aviso){
         'id="btnVoltarEntrar">Voltar</button></div>' +
     '</div>' +
     '<hr class="divisoria">' +
-    '<a class="baixar-app" href="checklist-v0-53.apk" download ' +
-      'aria-label="Baixar aplicativo 0.53">' +
+    '<a class="baixar-app" href="checklist-v0-54.apk" download ' +
+      'aria-label="Baixar aplicativo 0.54">' +
       '<svg viewBox="0 0 24 34" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="2" width="16" height="30" rx="3"/><path d="M12 9v11m0 0 4-4m-4 4-4-4"/></svg>' +
       '<span>Baixar aplicativo</span></a>' +
     '</div>' +
@@ -1141,7 +1178,11 @@ function lerCache(){
 }
 function telaPainel(){
   lerCache();
+  var bolinha = '<span class="bolinha-chat" id="bolinhaChat"' +
+    (chatNaoLidas ? '' : ' hidden') + '>' +
+    (chatNaoLidas > 99 ? "99+" : chatNaoLidas) + '</span>';
   var abas = [["checklists","Checklists"],["base","Veículos na base"],
+    ["mensagens","Mensagens" + bolinha],
     ["funcionarios","Funcionários"],["personalizar","Personalizar empresa"]];
   app.innerHTML = topo(sessao.companyName) + '<main>' +
     '<div class="abas">' + abas.map(function(a){
@@ -1154,10 +1195,12 @@ function telaPainel(){
   document.getElementById("btnPlanosPainel").onclick = telaPlanos;
   app.querySelectorAll("[data-aba]").forEach(function(b){
     b.onclick = function(){
+      if(b.dataset.aba !== "mensagens") fecharConversaChat();
       aba = b.dataset.aba; detalhe = null; telaPainel();
       if(aba==="checklists" && !listaOs.length && !listaOsCarregando)
         carregarChecklists(false);
       if(aba==="base" && baseVeiculos===null) carregarBase();
+      if(aba==="mensagens" && !chatAberta) carregarChat();
       if(aba==="funcionarios" && funcionarios===null && !funcCarregando)
         carregarFuncionarios();
       if(aba==="personalizar" && perfil===null && !perfilCarregando)
@@ -1165,6 +1208,7 @@ function telaPainel(){
     };
   });
   desenharAba();
+  iniciarContadorChat();
 }
 function naBase(item){
   var st = String(item.status||"").toLowerCase();
@@ -1227,8 +1271,238 @@ function desenharAba(){
   if(detalhe){ desenharDetalhe(c); return; }
   if(aba==="checklists") desenharChecklists(c);
   else if(aba==="base") desenharBase(c);
+  else if(aba==="mensagens") desenharMensagens(c);
   else if(aba==="personalizar") desenharPersonalizar(c);
   else desenharFuncionarios(c);
+}
+/* ================= mensagens (chat da base) =================
+ * Lista de contatos (Base/recados e prestadores) e conversa com
+ * balões. Conversa aberta atualiza sozinha a cada 4s; o contador
+ * da aba, a cada 25s no painel. Só texto. */
+function atualizarBolinhaChat(){
+  var el = document.getElementById("bolinhaChat");
+  if(!el) return;
+  el.hidden = !chatNaoLidas;
+  el.textContent = chatNaoLidas > 99 ? "99+" : String(chatNaoLidas);
+}
+function pararChat(){
+  if(chatTimer){ clearInterval(chatTimer); chatTimer = null; }
+  if(chatContadorTimer){ clearInterval(chatContadorTimer); chatContadorTimer = null; }
+}
+function fecharConversaChat(){
+  if(chatTimer){ clearInterval(chatTimer); chatTimer = null; }
+  chatAberta = null; chatMsgs = []; chatMsgsErro = ""; chatPendente = null;
+}
+function iniciarContadorChat(){
+  if(!sessao || sessao.kind !== "gestor") return;
+  buscarContadorChat();
+  if(!chatContadorTimer)
+    chatContadorTimer = setInterval(buscarContadorChat, 25000);
+}
+async function buscarContadorChat(){
+  if(!sessao || sessao.kind !== "gestor" || chatContadorBuscando) return;
+  if(document.hidden) return;
+  /* Na lista de mensagens, atualizar a lista já traz o contador. */
+  if(aba === "mensagens" && !chatAberta &&
+     document.getElementById("conteudo")){ carregarChat(); return; }
+  chatContadorBuscando = true;
+  try{
+    var data = await pedir("chatUnread",
+      Object.assign(authGestor(), {}), 20000);
+    chatNaoLidas = Number(data.unreadTotal) || 0;
+    atualizarBolinhaChat();
+  }catch(e){ /* contador é enfeite: falha calada, tenta no próximo giro */ }
+  chatContadorBuscando = false;
+}
+async function carregarChat(){
+  if(!sessao || sessao.kind !== "gestor" || chatCarregando) return;
+  chatCarregando = true;
+  try{
+    var data = await pedir("chatList",
+      Object.assign(authGestor(), {}), 30000);
+    chatContatos = Array.isArray(data.contacts) ? data.contacts : [];
+    chatNaoLidas = Number(data.unreadTotal) || 0;
+    chatErro = "";
+  }catch(e){
+    if(tratarErro(e, "chat")){ chatCarregando = false; return; }
+    chatErro = erroSimples(e);
+  }
+  chatCarregando = false;
+  atualizarBolinhaChat();
+  if(aba === "mensagens" && !chatAberta) desenharAba();
+}
+function desenharMensagens(c){
+  if(chatAberta){ desenharConversa(c); return; }
+  var lista = chatContatos || [];
+  c.innerHTML =
+    '<h1>Mensagens</h1>' +
+    (chatErro ? '<p class="alert">'+esc(chatErro)+'</p>' : '') +
+    (lista.length ? lista.map(function(ct, i){
+      var nome = ct.id === "base" ? "Base" : (ct.name || "Prestador");
+      var papel = ct.id === "base" ? "Recados pra todo mundo"
+        : ("Prestador" + (ct.slot ? " • nº "+ct.slot : ""));
+      return '<button type="button" class="item chat-contato" data-chat="'+i+'">' +
+        '<span class="chat-meio"><span class="chat-nome">'+esc(nome)+'</span>' +
+        '<span class="chat-ultima">'+
+          esc(ct.lastText || papel)+'</span></span>' +
+        (ct.lastAt ? '<span class="chat-quando">'+esc(fmtData(ct.lastAt))+'</span>' : '') +
+        (ct.unread ? '<span class="chat-nao-lida">'+
+          (ct.unread > 99 ? "99+" : ct.unread)+'</span>' : '') +
+      '</button>';
+    }).join("")
+    : '<div class="card"><p class="small">'+
+        (chatCarregando || chatContatos === null
+          ? "Carregando mensagens..." : "Nenhum contato ainda.")+
+        '</p></div>');
+  c.querySelectorAll("[data-chat]").forEach(function(b){
+    b.onclick = function(){
+      var ct = lista[Number(b.dataset.chat)];
+      if(ct) abrirConversa(ct);
+    };
+  });
+}
+function abrirConversa(ct){
+  chatAberta = ct; chatMsgs = []; chatMsgsErro = ""; chatPendente = null;
+  desenharAba();
+  carregarConversa(true);
+  if(chatTimer) clearInterval(chatTimer);
+  chatTimer = setInterval(function(){ carregarConversa(false); }, 4000);
+}
+function desenharConversa(c){
+  var ct = chatAberta;
+  var nome = ct.id === "base" ? "Base" : (ct.name || "Prestador");
+  var papel = ct.id === "base" ? "Recados pra todo mundo"
+    : ("Prestador" + (ct.slot ? " • nº "+ct.slot : ""));
+  c.innerHTML =
+    '<button type="button" class="linkbtn" id="btnChatVoltar" '+
+      'style="padding-left:0">‹ Voltar</button>' +
+    '<h1 style="margin-bottom:2px">'+esc(nome)+'</h1>' +
+    '<p class="small" style="margin-top:0">'+esc(papel)+'</p>' +
+    '<p class="alert" id="chatErroConversa"'+
+      (chatMsgsErro ? '' : ' hidden')+'>'+esc(chatMsgsErro)+'</p>' +
+    '<div class="chat-baloes" id="chatBaloes"></div>' +
+    '<form class="chat-enviar" id="formChat">' +
+      '<input id="chatTexto" maxlength="1000" autocomplete="off" '+
+        'placeholder="Escreva aqui">' +
+      '<button type="submit" class="bigbtn" id="btnChatEnviar">ENVIAR</button>' +
+    '</form>';
+  document.getElementById("btnChatVoltar").onclick = function(){
+    fecharConversaChat();
+    desenharAba();
+    carregarChat();
+  };
+  document.getElementById("formChat").onsubmit = function(ev){
+    ev.preventDefault();
+    enviarChat();
+  };
+  desenharBaloes();
+  var campo = document.getElementById("chatTexto");
+  if(campo) campo.focus();
+}
+/* Só os balões redesenham no giro de 4s: o campo de escrever e o
+ * que já foi digitado ficam intactos. */
+function desenharBaloes(){
+  var el = document.getElementById("chatBaloes");
+  if(!el || !chatAberta) return;
+  if(!chatMsgs.length){
+    el.innerHTML = '<div class="card"><p class="small">'+
+      (chatBuscando ? "Carregando..." : "Nenhuma mensagem ainda.")+
+      '</p></div>';
+    return;
+  }
+  var recados = chatAberta.id === "base";
+  el.innerHTML = chatMsgs.map(function(m){
+    var eu = m.from === "gestor";
+    return '<div class="balao '+(eu ? "eu" : "outro")+'">' +
+      (recados ? '<span class="quem">'+esc(m.fromName || "")+'</span>' : '') +
+      esc(m.text || "") +
+      '<span class="hora">'+esc(fmtData(m.at))+'</span></div>';
+  }).join("");
+}
+function chatPertoDoFim(){
+  return window.innerHeight + window.scrollY >=
+    document.documentElement.scrollHeight - 320;
+}
+function chatIrProFim(){
+  window.scrollTo(0, document.documentElement.scrollHeight);
+}
+async function carregarConversa(primeira){
+  if(!chatAberta || chatBuscando) return;
+  if(!primeira && document.hidden) return;
+  chatBuscando = true;
+  var aberta = chatAberta;
+  var ultima = chatMsgs[chatMsgs.length - 1];
+  try{
+    var payload = {with: aberta.id};
+    if(ultima) payload.after = ultima.id;
+    var data = await pedir("chatMessages",
+      Object.assign(authGestor(), payload), 20000);
+    if(chatAberta !== aberta){ chatBuscando = false; return; }
+    var novas = Array.isArray(data.messages) ? data.messages : [];
+    var tinha = {};
+    chatMsgs.forEach(function(m){ tinha[m.id] = true; });
+    var entrou = 0;
+    novas.forEach(function(m){
+      if(m && m.id && !tinha[m.id]){ chatMsgs.push(m); entrou++; }
+    });
+    chatMsgsErro = "";
+    var erroEl = document.getElementById("chatErroConversa");
+    if(erroEl) erroEl.hidden = true;
+    if(primeira || entrou){
+      var perto = chatPertoDoFim();
+      desenharBaloes();
+      if(primeira || perto) chatIrProFim();
+      /* Abrir já marcou como lido no servidor: acerta a bolinha. */
+      buscarContadorChat();
+    }
+  }catch(e){
+    if(chatAberta === aberta){
+      if(tratarErro(e, "chat")){ chatBuscando = false; return; }
+      chatMsgsErro = erroSimples(e);
+      var el = document.getElementById("chatErroConversa");
+      if(el){ el.textContent = chatMsgsErro; el.hidden = false; }
+      if(primeira) desenharBaloes();
+    }
+  }
+  chatBuscando = false;
+}
+async function enviarChat(){
+  if(!chatAberta || chatEnviando) return;
+  var campo = document.getElementById("chatTexto");
+  var btn = document.getElementById("btnChatEnviar");
+  var texto = campo ? campo.value.trim() : "";
+  if(!texto) return;
+  /* Se a resposta se perder e ele tentar de novo o mesmo texto,
+   * o mesmo clientId evita mensagem dobrada no servidor. */
+  if(!chatPendente || chatPendente.texto !== texto)
+    chatPendente = {texto: texto,
+      clientId: "site-" + Date.now() + "-" +
+        Math.random().toString(36).slice(2, 10)};
+  chatEnviando = true;
+  if(btn){ btn.disabled = true; btn.textContent = "ENVIANDO..."; }
+  try{
+    var data = await pedir("chatSend",
+      Object.assign(authGestor(), {to: chatAberta.id, text: texto,
+        clientId: chatPendente.clientId}), 30000);
+    chatPendente = null;
+    var m = data.message;
+    if(m && m.id && !chatMsgs.some(function(x){ return x.id === m.id; }))
+      chatMsgs.push(m);
+    if(campo) campo.value = "";
+    chatMsgsErro = "";
+    var erroEl = document.getElementById("chatErroConversa");
+    if(erroEl) erroEl.hidden = true;
+    desenharBaloes();
+    chatIrProFim();
+  }catch(e){
+    if(tratarErro(e, "chat")){ chatEnviando = false; return; }
+    chatMsgsErro = erroSimples(e);
+    var el = document.getElementById("chatErroConversa");
+    if(el){ el.textContent = chatMsgsErro; el.hidden = false; }
+  }
+  chatEnviando = false;
+  if(btn){ btn.disabled = false; btn.textContent = "ENVIAR"; }
+  if(campo) campo.focus();
 }
 function desenharChecklists(c){
   var datas = [["hoje","Hoje"],["7","7 dias"],["30","30 dias"],["todas","Todas"]];
