@@ -12,10 +12,10 @@
      pagina velha por ate 10 minutos, ignorando o meta. Por isso a
      checagem abaixo busca a versao no servidor sem cache e recarrega
      uma vez sozinha quando ha versao nova. O usuario nao faz nada. -->
-<meta name="xecauto-site-version" content="2026-12-31-2">
+<meta name="xecauto-site-version" content="2026-12-31-3">
 <script>
 (function(){
-  var VERSAO = "2026-12-31-2"; /* igual ao meta acima, sempre */
+  var VERSAO = "2026-12-31-3"; /* igual ao meta acima, sempre */
   var CHAVE_ETAG = "xecautoSiteEtag:" + VERSAO;
   var CHAVE_TENT = "xecautoSiteAtualizando";
   var ultimaChecagem = 0, checando = false;
@@ -624,6 +624,9 @@ var funcsDono = {}, funcsDonoAberto = "";
 var abaDono = "visao";
 var painelDono = null, painelDonoErro = "", painelDonoCarregando = false;
 var errosDono = null, errosErro = "", errosCarregando = false;
+var errataEmail = "", errataAssunto = "Correção: checklist certo do seu veículo";
+var errataTexto = "Olá.\n\nPedimos desculpa: ontem enviamos por engano o checklist de outro veículo. Pode ignorar aquele e-mail e o link dele.\n\nO checklist certo é o do seu veículo. Para baixar o PDF, abra este link:\n\n[LINK DO PDF]\n\nNa página que abrir, confirme a placa do veículo e toque em Baixar PDF.\n\nDesculpe pelo transtorno.\n\nEquipe Xecauto";
+var errataMsg = "", errataErro = "", errataEnviando = false;
 var perfil = null, perfilErro = "", perfilMsg = "", perfilCarregando = false,
   perfilSalvando = false;
 var chatContatos = null, chatErro = "", chatCarregando = false;
@@ -2575,7 +2578,8 @@ function situacaoConta(a){
 }
 function telaDono(){
   var abas = [["visao","Visão geral"],["movimento","Movimento"],
-    ["empresas","Empresas"],["servidor","Servidor"],["erros","Erros"]];
+    ["empresas","Empresas"],["servidor","Servidor"],["erros","Erros"],
+    ["errata","Errata"]];
   var corpo = "";
   if(abaDono==="empresas"){
     corpo = '<div class="card">' +
@@ -2587,6 +2591,8 @@ function telaDono(){
         '</button></div></div><div id="listaContas"></div>';
   }else if(abaDono==="erros"){
     corpo = '<div id="listaErros"></div>';
+  }else if(abaDono==="errata"){
+    corpo = '<div id="errataBox"></div>';
   }else{
     corpo = '<div id="painelDonoBox"></div>';
   }
@@ -2599,6 +2605,10 @@ function telaDono(){
   app.querySelectorAll("[data-aba-dono]").forEach(function(b){
     b.onclick = function(){ abaDono = b.dataset.abaDono; telaDono(); };
   });
+  if(abaDono==="errata"){
+    desenharErrata();
+    return;
+  }
   if(abaDono==="erros"){
     desenharErros();
     if(errosDono===null && !errosCarregando) carregarErros();
@@ -2832,6 +2842,68 @@ function resumoContagem(v){
   });
   if(pares.length>6) textos.push("+"+(pares.length-6));
   return textos.join(", ");
+}
+
+/* Errata: falha da Xecauto sai assinada Xecauto, nao da base.
+   Modelo pronto editavel; colar o link certo antes de enviar. */
+function desenharErrata(){
+  var c = document.getElementById("errataBox");
+  if(!c) return;
+  c.innerHTML =
+    '<div class="card"><h2 style="margin-top:0">Enviar errata por e-mail</h2>' +
+    '<p class="small">Para corrigir um envio errado sem depender do ' +
+    'aplicativo. Sai da conta suporte, assinado Xecauto. Confira o ' +
+    'endereço e cole o link certo no texto antes de enviar.</p>' +
+    (errataMsg ? '<p class="ok" style="color:#4ade80;font-weight:700">' +
+      esc(errataMsg) + '</p>' : '') +
+    (errataErro ? '<p class="alert">' + esc(errataErro) + '</p>' : '') +
+    '<label style="margin-top:0">E-mail de quem vai receber</label>' +
+    '<input id="errataEmail" type="email" maxlength="200" ' +
+      'placeholder="nome@exemplo.com" autocomplete="off" value="' +
+      esc(errataEmail) + '">' +
+    '<label>Assunto</label>' +
+    '<input id="errataAssunto" type="text" maxlength="160" value="' +
+      esc(errataAssunto) + '">' +
+    '<label>Texto</label>' +
+    '<textarea id="errataTexto" maxlength="4000" rows="12">' +
+      esc(errataTexto) + '</textarea>' +
+    '<div class="linha-botoes"><button type="button" class="btn" ' +
+      'id="btnEnviarErrata"' + (errataEnviando ? " disabled" : "") + '>' +
+      (errataEnviando ? "Enviando..." : "ENVIAR ERRATA") +
+    '</button></div></div>';
+  var guardar = function(){
+    errataEmail = document.getElementById("errataEmail").value;
+    errataAssunto = document.getElementById("errataAssunto").value;
+    errataTexto = document.getElementById("errataTexto").value;
+  };
+  ["errataEmail","errataAssunto","errataTexto"].forEach(function(id){
+    document.getElementById(id).oninput = guardar;
+  });
+  document.getElementById("btnEnviarErrata").onclick = async function(){
+    guardar();
+    errataMsg = ""; errataErro = "";
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(errataEmail.trim())){
+      errataErro = "Confira o endereço de e-mail."; desenharErrata(); return;
+    }
+    if(/\[\s*LINK/i.test(errataTexto)){
+      errataErro = "Cole o link certo no lugar de [LINK DO PDF].";
+      desenharErrata(); return;
+    }
+    if(!confirm("Enviar a errata para " + errataEmail.trim() + "?")) return;
+    errataEnviando = true; desenharErrata();
+    try{
+      await pedir("ownerSendErrata", {ownerToken:sessao.ownerToken,
+        email:errataEmail.trim(), subject:errataAssunto.trim(),
+        text:errataTexto.trim()}, 60000);
+      errataMsg = "Errata enviada para " + errataEmail.trim() + ".";
+    }catch(e){
+      errataErro = "Não consegui enviar. " + erroSimples(e);
+    }finally{
+      errataEnviando = false;
+      if(sessao && sessao.kind==="dono" && abaDono==="errata")
+        desenharErrata();
+    }
+  };
 }
 function desenharErros(){
   var c = document.getElementById("listaErros");
