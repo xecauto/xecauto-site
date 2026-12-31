@@ -6,6 +6,113 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
+<!-- VERSAO DO SITE: trocar este valor a CADA publicacao do index.html.
+     O meta de sem cache acima nao basta: o GitHub Pages manda
+     "Cache-Control: max-age=600" no cabecalho e o navegador guarda a
+     pagina velha por ate 10 minutos, ignorando o meta. Por isso a
+     checagem abaixo busca a versao no servidor sem cache e recarrega
+     uma vez sozinha quando ha versao nova. O usuario nao faz nada. -->
+<meta name="xecauto-site-version" content="2026-12-31-2">
+<script>
+(function(){
+  var VERSAO = "2026-12-31-2"; /* igual ao meta acima, sempre */
+  var CHAVE_ETAG = "xecautoSiteEtag:" + VERSAO;
+  var CHAVE_TENT = "xecautoSiteAtualizando";
+  var ultimaChecagem = 0, checando = false;
+
+  /* Chegou de um recarregamento de atualizacao: limpa o _v da barra de
+     endereco sem mexer nos outros parametros (ex.: pagamento=retorno)
+     e guarda o ETag novo para nao recarregar de novo. A sessao fica
+     no localStorage/sessionStorage e nao e tocada. */
+  try{
+    var p0 = new URLSearchParams(location.search);
+    if(p0.has("_v")){
+      var alvo0 = p0.get("_v") || "";
+      p0.delete("_v");
+      var qs0 = p0.toString();
+      history.replaceState(null, "",
+        location.pathname + (qs0 ? "?" + qs0 : "") + location.hash);
+      if(alvo0.indexOf("e-") === 0){
+        try{ localStorage.setItem(CHAVE_ETAG, alvo0.slice(2)); }catch(e){}
+      }
+    }
+  }catch(e){}
+
+  function digitando(){
+    var a = document.activeElement;
+    if(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName || "")) return true;
+    var d = document.getElementById("supDescricao");
+    return !!(d && d.value && d.value.trim());
+  }
+
+  function recarregar(alvo){
+    var tent = {alvo:"", n:0, quando:0};
+    try{
+      tent = JSON.parse(sessionStorage.getItem(CHAVE_TENT) || "null") || tent;
+    }catch(e){}
+    var agora = Date.now();
+    if(tent.alvo !== alvo) tent = {alvo:alvo, n:0, quando:0};
+    if(tent.n >= 3) return; /* sem loop: para nesta aba */
+    if(tent.n > 0 && agora - tent.quando < 30000) return;
+    tent.n++; tent.quando = agora;
+    try{ sessionStorage.setItem(CHAVE_TENT, JSON.stringify(tent)); }catch(e){}
+    var p = new URLSearchParams(location.search);
+    p.set("_v", alvo); /* endereco novo: nao vem do cache */
+    location.replace(location.pathname + "?" + p.toString() + location.hash);
+  }
+
+  function checar(primeira){
+    if(checando || typeof fetch === "undefined") return;
+    var agora = Date.now();
+    if(!primeira && agora - ultimaChecagem < 60000) return;
+    ultimaChecagem = agora; checando = true;
+    /* Consulta sem cache e com endereco unico: passa pelo cache do
+       navegador e do GitHub Pages e le so o comeco do arquivo. */
+    fetch(location.pathname + "?_checagem=" + agora, {
+      cache:"no-store", credentials:"same-origin",
+      headers:{"Range":"bytes=0-8191"}
+    }).then(function(r){
+      if(!r.ok && r.status !== 206) throw new Error("http " + r.status);
+      var etag = (r.headers.get("etag") || "").replace(/^W\//, "").replace(/"/g, "");
+      return r.text().then(function(txt){ return {txt:txt, etag:etag}; });
+    }).then(function(res){
+      checando = false;
+      var m = res.txt.match(/name="xecauto-site-version"\s+content="([^"]+)"/);
+      var versaoServidor = m ? m[1] : "";
+      if(!versaoServidor) return; /* servidor ainda sem marcador: nao mexe */
+      if(versaoServidor !== VERSAO){
+        if(!primeira && digitando()){ ultimaChecagem = 0; return; }
+        recarregar("v-" + versaoServidor);
+        return;
+      }
+      /* Mesma versao, mas arquivo mudou (publicaram sem trocar a
+         versao): o ETag denuncia e recarrega do mesmo jeito. */
+      var guardado = "";
+      try{ guardado = localStorage.getItem(CHAVE_ETAG) || ""; }catch(e){}
+      if(res.etag && guardado && guardado !== res.etag){
+        if(!primeira && digitando()){ ultimaChecagem = 0; return; }
+        recarregar("e-" + res.etag);
+        return;
+      }
+      if(res.etag){
+        try{ localStorage.setItem(CHAVE_ETAG, res.etag); }catch(e){}
+      }
+      try{ sessionStorage.removeItem(CHAVE_TENT); }catch(e){}
+    }).catch(function(){ checando = false; });
+  }
+
+  checar(true);
+  /* Voltou para a aba ou o navegador restaurou a pagina guardada:
+     confere de novo, sem o usuario fazer nada. */
+  window.addEventListener("pageshow", function(ev){
+    if(ev.persisted) checar(false);
+  });
+  document.addEventListener("visibilitychange", function(){
+    if(!document.hidden) checar(false);
+  });
+  window.addEventListener("focus", function(){ checar(false); });
+})();
+</script>
 <title>Xecauto — Painel da empresa</title>
 <meta name="description" content="Xecauto — Confiança que se comprova. Checklist de avarias para prestadores de guincho.">
 <link rel="icon" href="logo.png">
