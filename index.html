@@ -12,10 +12,10 @@
      pagina velha por ate 10 minutos, ignorando o meta. Por isso a
      checagem abaixo busca a versao no servidor sem cache e recarrega
      uma vez sozinha quando ha versao nova. O usuario nao faz nada. -->
-<meta name="xecauto-site-version" content="2026-12-31-3">
+<meta name="xecauto-site-version" content="2026-12-31-4">
 <script>
 (function(){
-  var VERSAO = "2026-12-31-3"; /* igual ao meta acima, sempre */
+  var VERSAO = "2026-12-31-4"; /* igual ao meta acima, sempre */
   var CHAVE_ETAG = "xecautoSiteEtag:" + VERSAO;
   var CHAVE_TENT = "xecautoSiteAtualizando";
   var ultimaChecagem = 0, checando = false;
@@ -2846,6 +2846,11 @@ function resumoContagem(v){
 
 /* Errata: falha da Xecauto sai assinada Xecauto, nao da base.
    Modelo pronto editavel; colar o link certo antes de enviar. */
+function mostrarResultadoErrata(){
+  var r = document.getElementById("errataResultado");
+  if(r && r.scrollIntoView)
+    r.scrollIntoView({block:"center", behavior:"smooth"});
+}
 function desenharErrata(){
   var c = document.getElementById("errataBox");
   if(!c) return;
@@ -2854,9 +2859,6 @@ function desenharErrata(){
     '<p class="small">Para corrigir um envio errado sem depender do ' +
     'aplicativo. Sai da conta suporte, assinado Xecauto. Confira o ' +
     'endereço e cole o link certo no texto antes de enviar.</p>' +
-    (errataMsg ? '<p class="ok" style="color:#4ade80;font-weight:700">' +
-      esc(errataMsg) + '</p>' : '') +
-    (errataErro ? '<p class="alert">' + esc(errataErro) + '</p>' : '') +
     '<label style="margin-top:0">E-mail de quem vai receber</label>' +
     '<input id="errataEmail" type="email" maxlength="200" ' +
       'placeholder="nome@exemplo.com" autocomplete="off" value="' +
@@ -2867,6 +2869,14 @@ function desenharErrata(){
     '<label>Texto</label>' +
     '<textarea id="errataTexto" maxlength="4000" rows="12">' +
       esc(errataTexto) + '</textarea>' +
+    /* Resultado colado no botao: no topo do card ele ficava fora
+       da tela de quem acabou de tocar em enviar. */
+    (errataMsg ? '<p id="errataResultado" class="ok" ' +
+      'style="color:#4ade80;font-weight:700;font-size:18px">' +
+      esc(errataMsg) + '</p>' : '') +
+    (errataErro ? '<p id="errataResultado" class="alert" ' +
+      'style="font-weight:700;font-size:18px">' +
+      esc(errataErro) + '</p>' : '') +
     '<div class="linha-botoes"><button type="button" class="btn" ' +
       'id="btnEnviarErrata"' + (errataEnviando ? " disabled" : "") + '>' +
       (errataEnviando ? "Enviando..." : "ENVIAR ERRATA") +
@@ -2883,11 +2893,11 @@ function desenharErrata(){
     guardar();
     errataMsg = ""; errataErro = "";
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(errataEmail.trim())){
-      errataErro = "Confira o endereço de e-mail."; desenharErrata(); return;
+      errataErro = "Confira o endereço de e-mail."; desenharErrata(); mostrarResultadoErrata(); return;
     }
     if(/\[\s*LINK/i.test(errataTexto)){
       errataErro = "Cole o link certo no lugar de [LINK DO PDF].";
-      desenharErrata(); return;
+      desenharErrata(); mostrarResultadoErrata(); return;
     }
     if(!confirm("Enviar a errata para " + errataEmail.trim() + "?")) return;
     errataEnviando = true; desenharErrata();
@@ -2900,8 +2910,9 @@ function desenharErrata(){
       errataErro = "Não consegui enviar. " + erroSimples(e);
     }finally{
       errataEnviando = false;
-      if(sessao && sessao.kind==="dono" && abaDono==="errata")
-        desenharErrata();
+      if(sessao && sessao.kind==="dono" && abaDono==="errata"){
+        desenharErrata(); mostrarResultadoErrata();
+      }
     }
   };
 }
