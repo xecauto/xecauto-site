@@ -545,14 +545,14 @@ box-shadow:inset 0 2px 6px rgba(0,0,0,.55);resize:vertical;min-height:110px}
 textarea::placeholder{color:#9aa5b3}
 textarea:focus{border-color:#8b96a6}
 .btn-suporte{position:fixed;right:14px;bottom:14px;z-index:900;display:flex;align-items:center;
-border:0;border-radius:999px;padding:0;background:none;font-size:17px;font-weight:700;color:#111;
+border:0;border-radius:999px;padding:0;background:none;font-size:15px;font-weight:700;color:#111;
 filter:drop-shadow(0 8px 18px rgba(0,0,0,.45))}
 .btn-suporte .sup-pilula{display:flex;align-items:center;gap:8px;background:#fff;color:#111;
-border-radius:999px;padding:11px 32px 11px 16px}
-.btn-suporte .sup-pilula svg{width:21px;height:21px;color:#111;flex:0 0 auto}
-.btn-suporte .sup-circulo{display:grid;place-items:center;width:58px;height:58px;margin-left:-22px;
+border-radius:999px;padding:9px 28px 9px 14px}
+.btn-suporte .sup-pilula svg{width:19px;height:19px;color:#111;flex:0 0 auto}
+.btn-suporte .sup-circulo{display:grid;place-items:center;width:48px;height:48px;margin-left:-20px;
 border-radius:50%;background:linear-gradient(180deg,#2ee06f,#16b84f);flex:0 0 auto}
-.btn-suporte .sup-circulo svg{width:30px;height:30px;color:#fff}
+.btn-suporte .sup-circulo svg{width:25px;height:25px;color:#fff}
 .suporte-fundo{position:fixed;inset:0;z-index:950;background:rgba(5,7,10,.72);
 display:flex;align-items:flex-end;justify-content:center;padding:14px;overflow-y:auto}
 .suporte-card{width:min(460px,100%);background:linear-gradient(180deg,#262c36,#1b2029);
@@ -967,6 +967,7 @@ function telaPlanos(){
 }
 
 function telaEntrada(aviso){
+  atualizarBotaoSuporte();
   app.innerHTML =
   '<div class="entrada">' +
     '<div class="fundo-linhas" aria-hidden="true"></div>' +
@@ -1295,6 +1296,7 @@ function lerCache(){
   }catch(e){}
 }
 function telaPainel(){
+  atualizarBotaoSuporte();
   lerCache();
   var bolinha = '<span class="bolinha-chat" id="bolinhaChat"' +
     (chatNaoLidas ? '' : ' hidden') + '>' +
@@ -1335,16 +1337,23 @@ function naBase(item){
   return String(item.destination||"").toLowerCase().indexOf("base")>=0 ||
     st.indexOf("base")>=0 || st.indexOf("aguardando")>=0;
 }
+/* Transferir fica visivel enquanto o checklist nao finalizar e nao
+   for repassado para outra base. Repassar de novo sobrescreve o
+   repasse anterior, entao nao precisa de botao de cancelar. */
 function podeTransferir(item){
   var st = String(item.status||"").toLowerCase();
+  var etapa = String(item.stage||"").toLowerCase();
+  var outraBase = String(item.transferStatus||"").toLowerCase();
+  if(["aguardando_outra_base","aceito"].indexOf(outraBase)>=0)
+    return false;
+  if(["rascunho","finalizado","entregue","cancelado","cancelada"]
+      .indexOf(st)>=0 || etapa==="fechado")
+    return false;
   if(["aguardando","aguardando_entrega","em_entrega"].indexOf(st)>=0)
     return true;
-  if(["rascunho","finalizado","entregue","cancelado","cancelada"].indexOf(st)>=0)
-    return false;
   var destino = String(item.destination||"").toLowerCase();
-  var etapa = String(item.stage||"").toLowerCase();
-  return (destino==="base" || destino==="outros") && etapa!=="entrega" &&
-    etapa!=="fechado";
+  return ["base","outros","oficina","concessionaria","concessionária"]
+    .indexOf(destino)>=0;
 }
 function situacao(item){
   var st = String(item.status||"").toLowerCase();
@@ -2433,9 +2442,10 @@ function desenharDetalhe(c){
       '<div class="row"><span>Placa</span><b>'+esc(placa||"—")+'</b></div>' +
       '<div class="row"><span>Prestador</span><b>'+esc(prest||"—")+
         (item.slot ? " • nº "+esc(item.slot) : "")+'</b></div>' +
-      (item.responsibleEmployeeName ?
+      ((item.responsibleEmployeeName || item.assignmentToName) ?
         '<div class="row"><span>Responsável</span><b>'+
-        esc(item.responsibleEmployeeName)+'</b></div>' : '') +
+        esc(item.responsibleEmployeeName || item.assignmentToName)+
+        '</b></div>' : '') +
       (item.receiverName ?
         '<div class="row"><span>Quem recebeu</span><b>'+
         esc(item.receiverName)+'</b></div>' : '') +
@@ -2489,9 +2499,10 @@ function desenharDetalhe(c){
     caixa.innerHTML = '<p class="small">Carregando prestadores...</p>';
     if(funcionarios===null) await carregarFuncionarios();
     if(!document.getElementById("listaTransferir")) return;
+    /* So quem tem aplicativo ou conta ativa recebe repasse. Vaga so
+       marcada, sem aplicativo, nao entra na lista. */
     var lista = (funcionarios||[]).filter(function(f){
-      return f.active!==false && f.name &&
-        String(f.inviteStatus||"")!=="aguardando";
+      return f.assignable===true && f.name;
     });
     caixa.innerHTML = '<h2>Quem vai entregar?</h2>' +
       (lista.length ? lista.map(function(f){
@@ -2515,6 +2526,8 @@ function desenharDetalhe(c){
             assignToEmployeeId:b.dataset.transferir,
             stage:"coleta"}), 60000);
           item.responsibleEmployeeName = b.dataset.nome;
+          item.assignmentStatus = "aguardando";
+          item.assignmentToName = b.dataset.nome;
           caixa.innerHTML = '<p class="alert">Transferido para '+
             esc(b.dataset.nome)+'. Ele aceita no aplicativo, em Arquivos e receber.</p>';
         }catch(e){
@@ -2588,6 +2601,7 @@ function situacaoConta(a){
   return mapa[st] || (st ? st : "—");
 }
 function telaDono(){
+  atualizarBotaoSuporte();
   var abas = [["visao","Visão geral"],["movimento","Movimento"],
     ["empresas","Empresas"],["servidor","Servidor"],["erros","Erros"],
     ["errata","Errata"]];
@@ -3362,6 +3376,12 @@ function abrirSuporte(){
   supEl("suporteFundo").hidden = false;
 }
 function fecharSuporte(){ supEl("suporteFundo").hidden = true; }
+/* No Painel do dono o botao Suporte nao aparece: o dono e o suporte. */
+function atualizarBotaoSuporte(){
+  var b = supEl("btnSuporte");
+  if(b) b.style.display =
+    (sessao && sessao.kind==="dono") ? "none" : "";
+}
 function iniciarSuporte(){
   supEl("btnSuporte").onclick = abrirSuporte;
   supEl("btnSupFechar").onclick = fecharSuporte;
