@@ -147,10 +147,7 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px rgba(0,0,0,.35)}
 .small{font-size:14px;color:var(--muted)}
 .alert{color:#ffb3b6;background:rgba(215,25,32,.14);border:1px solid rgba(255,99,105,.5);
 border-radius:14px;padding:12px 14px}
-.alert-erro{position:relative;padding-right:56px}
-.alert-fechar{position:absolute;top:6px;right:6px;width:42px;height:42px;border:0;
-border-radius:12px;background:transparent;color:#ffb3b6;font-size:26px;
-line-height:1;cursor:pointer}
+.alert-erro{cursor:pointer}
 .okmsg{color:#b9f0d2;background:rgba(76,195,138,.13);border:1px solid rgba(76,195,138,.5);
 border-radius:14px;padding:12px 14px}
 [hidden]{display:none!important}
@@ -2619,6 +2616,7 @@ function telaDono(){
   app.querySelectorAll("[data-aba-dono]").forEach(function(b){
     b.onclick = function(){ abaDono = b.dataset.abaDono; telaDono(); };
   });
+  if(abaDono==="erros") marcarErroRepetidoVisto();
   atualizarBolinhaErros();
   if(abaDono==="errata"){
     desenharErrata();
@@ -2683,9 +2681,10 @@ function donoDisco(titulo, partes){
         '"></i>'+esc(p[0])+'</span><b>'+Number(p[1]||0)+'</b></div>';
     }).join("")+'</div></div></div>';
 }
-/* Quadro vermelho do erro repetido: o X fecha so o quadro, o erro
-   continua na aba Erros com bolinha. Se o mesmo erro repetir depois
-   do fechamento (contagem maior), o quadro volta sozinho. */
+/* Quadro vermelho do erro repetido, tipo luz de injecao: sem X,
+   so apaga clicando nele e vendo o detalhe na aba Erros, onde o
+   erro continua com bolinha. Se repetir depois de visto (contagem
+   maior), o quadro volta sozinho. */
 function chaveErroRepetido(e){
   return String(e.kind||"")+"|"+String(e.message||"");
 }
@@ -2700,6 +2699,14 @@ function erroRepetidoVisivel(){
   if(f && f.chave===chaveErroRepetido(e) &&
      Number(e.count||0) <= Number(f.count||0)) return null;
   return e;
+}
+function marcarErroRepetidoVisto(){
+  var e = painelDono && painelDono.erroRepetido;
+  if(!e) return;
+  try{
+    localStorage.setItem("xecautoErroFechado", JSON.stringify({
+      chave: chaveErroRepetido(e), count: Number(e.count||0)}));
+  }catch(err){}
 }
 function atualizarBolinhaErros(){
   var b = document.querySelector('[data-aba-dono="erros"]');
@@ -2734,14 +2741,13 @@ function desenharPainelDono(){
     var erroVisivel = erroRepetidoVisivel();
     c.innerHTML = atualizar +
       (erroVisivel
-        ? '<p class="alert alert-erro">⚠️ Erro repetido: '+
+        ? '<p class="alert alert-erro" id="quadroErroRepetido" '+
+          'role="button" title="Toque para ver na aba Erros">⚠️ Erro repetido: '+
           esc(erroVisivel.message||"erro no aplicativo")+
           ' ('+Number(erroVisivel.count||0)+' vezes'+
           (fmtDataSP(erroVisivel.lastAt)
             ? ', última vez '+esc(fmtDataSP(erroVisivel.lastAt)) : '')+
-          '). Detalhe na aba Erros.'+
-          '<button type="button" class="alert-fechar" '+
-          'id="btnFecharErroRepetido" aria-label="Fechar aviso">×</button></p>'
+          '). Toque para ver na aba Erros.</p>'
         : '') +
       '<div class="dono-grid">'+
         donoNum(h.checklists||0,"Checklists hoje")+
@@ -2837,15 +2843,11 @@ function desenharPainelDono(){
   }
   var btn = document.getElementById("btnAtualizarPainel");
   if(btn) btn.onclick = function(){ painelDono = null; carregarPainelDono(); };
-  var fechar = document.getElementById("btnFecharErroRepetido");
-  if(fechar) fechar.onclick = function(){
-    var e = painelDono && painelDono.erroRepetido;
-    if(!e) return;
-    try{
-      localStorage.setItem("xecautoErroFechado", JSON.stringify({
-        chave: chaveErroRepetido(e), count: Number(e.count||0)}));
-    }catch(err){}
-    desenharPainelDono();
+  var quadro = document.getElementById("quadroErroRepetido");
+  if(quadro) quadro.onclick = function(){
+    marcarErroRepetidoVisto();
+    abaDono = "erros";
+    telaDono();
   };
   atualizarBolinhaErros();
 }
@@ -3071,7 +3073,9 @@ async function apagarErro(indice, btn){
       {ownerToken:sessao.ownerToken, keys:[alvo.key]}, 30000);
     errosDono = (errosDono||[]).filter(function(e){ return e!==alvo; });
     errosErro = "";
+    painelDono = null;
     desenharErros();
+    atualizarBolinhaErros();
   }catch(e){
     errosErro = "Não consegui apagar. " + erroSimples(e);
     desenharErros();
@@ -3085,7 +3089,9 @@ async function limparErros(ev){
     await pedir("ownerClearAppErrors",
       {ownerToken:sessao.ownerToken}, 30000);
     errosDono = []; errosErro = "";
+    painelDono = null;
     desenharErros();
+    atualizarBolinhaErros();
   }catch(e){
     errosErro = "Não consegui limpar. " + erroSimples(e);
     desenharErros();
