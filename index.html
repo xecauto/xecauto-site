@@ -147,6 +147,10 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px rgba(0,0,0,.35)}
 .small{font-size:14px;color:var(--muted)}
 .alert{color:#ffb3b6;background:rgba(215,25,32,.14);border:1px solid rgba(255,99,105,.5);
 border-radius:14px;padding:12px 14px}
+.alert-erro{position:relative;padding-right:56px}
+.alert-fechar{position:absolute;top:6px;right:6px;width:42px;height:42px;border:0;
+border-radius:12px;background:transparent;color:#ffb3b6;font-size:26px;
+line-height:1;cursor:pointer}
 .okmsg{color:#b9f0d2;background:rgba(76,195,138,.13);border:1px solid rgba(76,195,138,.5);
 border-radius:14px;padding:12px 14px}
 [hidden]{display:none!important}
@@ -2615,6 +2619,7 @@ function telaDono(){
   app.querySelectorAll("[data-aba-dono]").forEach(function(b){
     b.onclick = function(){ abaDono = b.dataset.abaDono; telaDono(); };
   });
+  atualizarBolinhaErros();
   if(abaDono==="errata"){
     desenharErrata();
     return;
@@ -2678,6 +2683,39 @@ function donoDisco(titulo, partes){
         '"></i>'+esc(p[0])+'</span><b>'+Number(p[1]||0)+'</b></div>';
     }).join("")+'</div></div></div>';
 }
+/* Quadro vermelho do erro repetido: o X fecha so o quadro, o erro
+   continua na aba Erros com bolinha. Se o mesmo erro repetir depois
+   do fechamento (contagem maior), o quadro volta sozinho. */
+function chaveErroRepetido(e){
+  return String(e.kind||"")+"|"+String(e.message||"");
+}
+function erroRepetidoFechado(){
+  try{ return JSON.parse(localStorage.getItem("xecautoErroFechado")||"null"); }
+  catch(e){ return null; }
+}
+function erroRepetidoVisivel(){
+  var e = painelDono && painelDono.erroRepetido;
+  if(!e) return null;
+  var f = erroRepetidoFechado();
+  if(f && f.chave===chaveErroRepetido(e) &&
+     Number(e.count||0) <= Number(f.count||0)) return null;
+  return e;
+}
+function atualizarBolinhaErros(){
+  var b = document.querySelector('[data-aba-dono="erros"]');
+  if(!b) return;
+  var pendente = !!(painelDono && painelDono.erroRepetido &&
+    !erroRepetidoVisivel());
+  var tem = b.querySelector(".bolinha-erro");
+  if(pendente && !tem){
+    var s = document.createElement("span");
+    s.className = "bolinha-chat bolinha-erro";
+    s.textContent = "!";
+    b.appendChild(s);
+  }else if(!pendente && tem){
+    tem.remove();
+  }
+}
 function desenharPainelDono(){
   var c = document.getElementById("painelDonoBox");
   if(!c) return;
@@ -2693,12 +2731,18 @@ function desenharPainelDono(){
     var h = painelDono.hoje || {};
     var icones = {checklist:"🟢",sms:"🔵",email:"🔵",empresa:"🟣",
       pagamento:"💰",erro:"🔴",backup:"💾"};
+    var erroVisivel = erroRepetidoVisivel();
     c.innerHTML = atualizar +
-      (painelDono.erroRepetido
-        ? '<p class="alert">⚠️ Erro repetido: '+
-          esc(painelDono.erroRepetido.message||"erro no aplicativo")+
-          ' ('+Number(painelDono.erroRepetido.count||0)+' vezes). '+
-          'Detalhe na aba Erros.</p>' : '') +
+      (erroVisivel
+        ? '<p class="alert alert-erro">⚠️ Erro repetido: '+
+          esc(erroVisivel.message||"erro no aplicativo")+
+          ' ('+Number(erroVisivel.count||0)+' vezes'+
+          (fmtDataSP(erroVisivel.lastAt)
+            ? ', última vez '+esc(fmtDataSP(erroVisivel.lastAt)) : '')+
+          '). Detalhe na aba Erros.'+
+          '<button type="button" class="alert-fechar" '+
+          'id="btnFecharErroRepetido" aria-label="Fechar aviso">×</button></p>'
+        : '') +
       '<div class="dono-grid">'+
         donoNum(h.checklists||0,"Checklists hoje")+
         donoNum(h.sms||0,"SMS hoje")+
@@ -2793,6 +2837,17 @@ function desenharPainelDono(){
   }
   var btn = document.getElementById("btnAtualizarPainel");
   if(btn) btn.onclick = function(){ painelDono = null; carregarPainelDono(); };
+  var fechar = document.getElementById("btnFecharErroRepetido");
+  if(fechar) fechar.onclick = function(){
+    var e = painelDono && painelDono.erroRepetido;
+    if(!e) return;
+    try{
+      localStorage.setItem("xecautoErroFechado", JSON.stringify({
+        chave: chaveErroRepetido(e), count: Number(e.count||0)}));
+    }catch(err){}
+    desenharPainelDono();
+  };
+  atualizarBolinhaErros();
 }
 async function carregarPainelDono(){
   if(!sessao || sessao.kind!=="dono" || painelDonoCarregando) return;
