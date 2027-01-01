@@ -12,10 +12,10 @@
      pagina velha por ate 10 minutos, ignorando o meta. Por isso a
      checagem abaixo busca a versao no servidor sem cache e recarrega
      uma vez sozinha quando ha versao nova. O usuario nao faz nada. -->
-<meta name="xecauto-site-version" content="2027-01-01-2">
+<meta name="xecauto-site-version" content="2027-01-01-3">
 <script>
 (function(){
-  var VERSAO = "2027-01-01-2"; /* igual ao meta acima, sempre */
+  var VERSAO = "2027-01-01-3"; /* igual ao meta acima, sempre */
   var CHAVE_ETAG = "xecautoSiteEtag:" + VERSAO;
   var CHAVE_TENT = "xecautoSiteAtualizando";
   var ultimaChecagem = 0, checando = false;
@@ -513,6 +513,12 @@ background:linear-gradient(180deg,#e8262d,#b30d14);border-bottom-right-radius:6p
 .balao.eu .quem{color:rgba(255,255,255,.82)}
 .balao .hora{display:block;font-size:12px;color:var(--muted);margin-top:5px;text-align:right}
 .balao.eu .hora{color:rgba(255,255,255,.75)}
+.balao .checklist-cartao{display:block;border:1px solid var(--line);
+border-radius:12px;padding:10px;margin-top:6px;background:rgba(0,0,0,.18)}
+.balao .checklist-cartao b{display:block}
+.balao .checklist-estado{display:block;font-size:13px;margin-top:4px}
+.assinatura-base{display:block;max-width:100%;background:#fff;
+border:1px solid var(--line);border-radius:12px;margin:8px 0}
 .chat-enviar{display:flex;gap:10px;align-items:stretch;margin-top:6px}
 .chat-enviar input{flex:1;min-width:0}
 .chat-enviar .bigbtn{width:auto;padding:14px 22px;font-size:17px}
@@ -1348,7 +1354,16 @@ function podeTransferir(item){
   var st = String(item.status||"").toLowerCase();
   var etapa = String(item.stage||"").toLowerCase();
   var outraBase = String(item.transferStatus||"").toLowerCase();
-  if(["aguardando_outra_base","aceito"].indexOf(outraBase)>=0)
+  /* Copia que chegou de outra base e caiu no gestor: Transferir
+     continua, para ele atribuir a um prestador. Linha da origem
+     ja repassada para outra base: nao. */
+  var souDestino = item.transferToBaseCode && sessao &&
+    String(item.transferToBaseCode).toUpperCase() ===
+      String(sessao.companyCode||"").toUpperCase() &&
+    String(item.transferFromBaseCode||"").toUpperCase() !==
+      String(sessao.companyCode||"").toUpperCase();
+  if(["aguardando_outra_base","aceito"].indexOf(outraBase)>=0 &&
+     !souDestino)
     return false;
   if(["rascunho","finalizado","entregue","cancelado","cancelada"]
       .indexOf(st)>=0 || etapa==="fechado")
@@ -1545,9 +1560,26 @@ function desenharBaloes(){
   var recados = chatAberta.id === "base";
   el.innerHTML = chatMsgs.map(function(m){
     var eu = m.from === "gestor";
+    var cartao = "";
+    if(m.kind === "checklist" && m.checklist){
+      var cl = m.checklist;
+      var estados = {aguardando:"Aguardando aceite",
+        assumido:"Assumido" + (cl.claimedByName ?
+          " por " + cl.claimedByName : ""),
+        concluido:"Concluído", cancelada:"Cancelado",
+        substituido:"Repassado para outra pessoa"};
+      cartao = '<span class="checklist-cartao">' +
+        '<b>OS ' + esc(cl.os || "—") +
+          (cl.plate ? " • " + esc(cl.plate) : "") + '</b>' +
+        (cl.vehicle ? esc(cl.vehicle) : "") +
+        '<span class="checklist-estado">' +
+          esc(estados[cl.status] || "Aguardando aceite") +
+          (cl.fromName ? " • de " + esc(cl.fromName) : "") +
+        '</span></span>';
+    }
     return '<div class="balao '+(eu ? "eu" : "outro")+'">' +
       (recados ? '<span class="quem">'+esc(m.fromName || "")+'</span>' : '') +
-      esc(m.text || "") +
+      esc(m.text || "") + cartao +
       '<span class="hora">'+esc(fmtData(m.at))+'</span></div>';
   }).join("");
 }
@@ -1566,16 +1598,26 @@ async function carregarConversa(primeira){
   var ultima = chatMsgs[chatMsgs.length - 1];
   try{
     var payload = {with: aberta.id};
-    if(ultima) payload.after = ultima.id;
+    var cartaoPendente = chatMsgs.some(function(m){
+      return m.kind === "checklist" && m.checklist &&
+        ["aguardando","assumido"].indexOf(m.checklist.status||"") >= 0;
+    });
+    if(ultima && !cartaoPendente) payload.after = ultima.id;
     var data = await pedir("chatMessages",
       Object.assign(authGestor(), payload), 20000);
     if(chatAberta !== aberta){ chatBuscando = false; return; }
     var novas = Array.isArray(data.messages) ? data.messages : [];
-    var tinha = {};
-    chatMsgs.forEach(function(m){ tinha[m.id] = true; });
+    var posPorId = {};
+    chatMsgs.forEach(function(m, i){ posPorId[m.id] = i; });
     var entrou = 0;
     novas.forEach(function(m){
-      if(m && m.id && !tinha[m.id]){ chatMsgs.push(m); entrou++; }
+      if(!m || !m.id) return;
+      if(posPorId[m.id] == null){ chatMsgs.push(m); entrou++; }
+      else if(JSON.stringify(chatMsgs[posPorId[m.id]]) !==
+          JSON.stringify(m)){
+        /* Estado do cartao de checklist mudou: troca no lugar. */
+        chatMsgs[posPorId[m.id]] = m; entrou++;
+      }
     });
     chatMsgsErro = "";
     var erroEl = document.getElementById("chatErroConversa");
@@ -2403,7 +2445,12 @@ function abrirDetalhe(item, origem){
   .then(function(data){
     var det = data.item || data.detail || {};
     detalhe.item = Object.assign({}, item, det);
+    if(!detalhe.item.baseReceipt && data.baseReceipt)
+      detalhe.item.baseReceipt = data.baseReceipt;
     detalhe.fotos = Array.isArray(data.photos) ? data.photos : [];
+    if(!detalhe.fotos.length && detalhe.item.baseReceipt &&
+       Array.isArray(detalhe.item.baseReceipt.photos))
+      detalhe.fotos = detalhe.item.baseReceipt.photos;
     detalhe.avisoFotos = data.packageWarning || "";
   })
   .catch(function(e){
@@ -2420,6 +2467,7 @@ function desenharDetalhe(c){
   var placa = item.plate || item.plateMasked || "";
   var prest = item.employeeName || item.occupant || "";
   var grupos = [["coleta","Fotos da coleta"],["entrega","Fotos da entrega"],
+    ["baseReceipt","Fotos do recebimento da base"],
     ["assinatura","Assinaturas"]];
   var fotosHtml = "";
   grupos.forEach(function(g){
@@ -2436,6 +2484,35 @@ function desenharDetalhe(c){
           '<span>Foto '+(i+1)+' — tocar para ampliar</span></button>';
       }).join("") + "</div>";
   });
+  var br = item.baseReceipt || null;
+  var baseReceiptHtml = "";
+  if(br && br.at){
+    var quemRecebeu = [br.companyName, br.name].filter(Boolean).join(" • ");
+    var fotosRecebidas = detalhe.fotos.filter(function(p){
+      return String(p.kind||"") === "baseReceipt";
+    }).length;
+    baseReceiptHtml =
+      '<h2>Assinatura da base que recebeu</h2>' +
+      (quemRecebeu ?
+        '<div class="row"><span>Base que recebeu</span><b>' +
+          esc(quemRecebeu) + '</b></div>' : '') +
+      '<div class="row"><span>Recebido em</span><b>' +
+        esc(fmtData(br.at) || "Data não registrada") + '</b></div>' +
+      (br.notes ?
+        '<div class="row"><span>Observação</span><b>' +
+          esc(br.notes) + '</b></div>' : '') +
+      (br.noSignature ?
+        '<p class="alert">Sem assinatura' +
+          (br.noSignatureReason ?
+            ": " + esc(br.noSignatureReason) : "") + '</p>'
+        : (br.signature ?
+          '<img class="assinatura-base" src="' + esc(br.signature) +
+            '" alt="Assinatura da base que recebeu">' : '')) +
+      (Number(br.photoCount) > fotosRecebidas ?
+        '<p class="small">Fotos do recebimento: ' +
+          Number(br.photoCount) +
+          ' (não carregaram agora).</p>' : '');
+  }
   c.innerHTML =
     '<button type="button" class="btn" id="btnVoltar">← Voltar</button>' +
     '<div class="card" style="margin-top:14px">' +
@@ -2465,6 +2542,7 @@ function desenharDetalhe(c){
       (detalhe.avisoFotos ? '<p class="alert">'+esc(detalhe.avisoFotos)+'</p>' : '') +
       (!detalheCarregando && !fotosHtml && !detalheErro ?
         '<p class="small">Sem fotos neste checklist.</p>' : '') +
+      baseReceiptHtml +
       fotosHtml +
       '<div class="detalhe-acoes">' +
         '<button type="button" class="bigbtn" id="btnPdf">BAIXAR PDF</button>' +
